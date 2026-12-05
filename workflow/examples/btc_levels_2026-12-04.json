@@ -1,0 +1,53 @@
+{
+ "line": 50650,
+ "up targets": [
+  51590,
+  52516
+ ],
+ "down targets": [
+  50300,
+  50018
+ ],
+ "invalidation": 50650,
+ "plan_time_et": "2026-12-04 11:28",
+ "post_id": "2128908574264803525",
+ "spot": 50955,
+ "notes": {
+  "line": "10 AM ET hourly low (Yahoo 5m)",
+  "up1": "overnight VWAP since 8 PM ET 51,590",
+  "up2": "8 AM ET hourly high 52,516",
+  "down1": "5 AM ET hourly low 50,300",
+  "down2": "24h/overnight low 50,018 (3 AM ET)",
+  "prior_utc_day": {
+   "h": 59564,
+   "l": 50762,
+   "c": 52754,
+   "vwap": 53470
+  },
+  "24h": {
+   "h": 54496,
+   "l": 50018
+  },
+  "overnight_since_8pm": {
+   "h": 53516,
+   "l": 50018,
+   "vwap": 51590
+  },
+  "news": "X news Dec 4: BTC dropped near 50K amid NSA post-quantum crypto warnings; low verified 50,018 in Yahoo data"
+ },
+ "text": "Docking's Desk BTC Plan, Dec 4: $BTC line 50,650\nThe bounce off 50,018 must hold.\nHold \u2192 51,590, then 52,516\nLose \u2192 50,300, then 50,018\nInvalidation: hourly close under 50,650\nNSA quantum-crypto warning still weighs.\nDoes 50,650 hold? Yes/No\n$BTC #Bitcoin\nNot financial advice.",
+ "grades": {
+  "50018": "hit",
+  "50300": "hit",
+  "50650": "failed",
+  "51590": "never tested",
+  "52516": "never tested",
+  "since_plan": {
+   "high": 51020,
+   "low": 41825,
+   "now": 44602,
+   "pct": -12.5
+  },
+  "text": "$BTC scorecard: line lost, both downside targets hit.\n50,650 \u2718\n50,300 \u2714 / 50,018 \u2714\n51,590 / 52,516 untested\nPlan to now: high 51,020, low 41,825, now 44,602 (-12.5%)\nNext: up 52,516, down any break under 41,825\nDoes 41,825 hold? Yes/No\n$BTC #Bitcoin\nNot financial advice."
+ }
+}

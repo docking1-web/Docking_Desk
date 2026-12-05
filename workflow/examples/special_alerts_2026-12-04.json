@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-04",
+  "alerts": [
+    {
+      "ticker": "NVDA",
+      "time_et": "10:3x",
+      "text": "Special alert: $NVDA -9.1% on OpenAI revenue-miss report, 10-Q delay\nGapped under Nov 25 low 141.2, below VWAP 139.5, 117M shares in hour one\nHold 136.7 → 141.2 retest. Lose 136.7 → 124.5 Nov 20 low.\nDoes 124.5 hold this month? Yes/No\n$NVDA #StockMarket\nNot financial advice."
+    },
+    {
+      "ticker": "DOCU",
+      "time_et": "14:2x",
+      "text": "Special alert: $DOCU +14.8% on Q3 beat and raised guidance\nGapped over its 1-year high 85.90, volume 3x avg, trading under VWAP 90.06\nHold 85.90 → 93.34 high retest. Lose 85.90 → 78.32 20-day.\nDoes the gap hold into Monday? Yes/No\n$DOCU #StockMarket\nNot financial advice."
+    }
+  ]
+}

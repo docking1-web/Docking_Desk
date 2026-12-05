@@ -1,0 +1,11 @@
+{
+ "_note": "Same SPX figures as levels_2026-12-04.json, in the levels map midday_gate.py reads. Not a second plan.",
+ "levels": {
+  "line": 7357,
+  "up1": 7393,
+  "up2": 7406,
+  "down1": 7345,
+  "down2": 7312,
+  "invalidation": 7345
+ }
+}

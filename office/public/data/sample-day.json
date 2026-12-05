@@ -1,0 +1,270 @@
+{
+  "schema": "docking-desk.feed.v1",
+  "date": "2026-12-04",
+  "timezone": "America/New_York",
+  "title": "Friday sample day",
+  "source": "mock",
+  "note": "Replayed from workflow/examples. A live feed can replace this file with the same schema. The office never posts, approves, or trades.",
+  "events": [
+    {
+      "id": "overnight",
+      "minute": 270,
+      "activity": "sleeping",
+      "tag": "Desk",
+      "needsYou": false,
+      "title": "The desk is dark",
+      "detail": "After hours. Nothing is waiting for approval. The bot stays quiet until the premarket data pull."
+    },
+    {
+      "id": "pull",
+      "minute": 370,
+      "activity": "reading",
+      "tag": "Data",
+      "needsYou": false,
+      "title": "Reading the cash market",
+      "detail": "Premarket pull for the cash index and bitcoin. SPX comes from Yahoo ^GSPC, never from a futures contract. BTC-USD comes from Yahoo hourly bars, with Coinbase hourly candles only if Yahoo fails."
+    },
+    {
+      "id": "draw-spx",
+      "minute": 495,
+      "activity": "drawing",
+      "tag": "SPX",
+      "needsYou": false,
+      "title": "Drawing the SPX levels",
+      "detail": "One line, two targets each way, and one invalidation on a 5-minute close. The sample notes tie 7,357 to the cash open area on a strong November jobs report.",
+      "levels": {
+        "line": "7,357",
+        "up": [
+          "7,393",
+          "7,406"
+        ],
+        "down": [
+          "7,345",
+          "7,312"
+        ],
+        "invalidation": "5-minute close under 7,345"
+      }
+    },
+    {
+      "id": "spx-draft",
+      "minute": 520,
+      "activity": "drawing",
+      "tag": "SPX",
+      "needsYou": true,
+      "title": "SPX plan is ready for a person",
+      "detail": "Plan time in the sample file is 8:40 AM ET. The posts log records the line at 8:59 AM as post 2128851775792816500. This replay does not invent the rest of that post. A person approves the X draft. Telegram gets a short text heads-up only.",
+      "levels": {
+        "line": "7,357",
+        "up": [
+          "7,393",
+          "7,406"
+        ],
+        "down": [
+          "7,345",
+          "7,312"
+        ],
+        "invalidation": "5-minute close under 7,345"
+      },
+      "draft": {
+        "kind": "snippet",
+        "source": "workflow/examples/posts_log.csv",
+        "text": "$SPX line 7357 as a strong jobs report lifts the dollar"
+      }
+    },
+    {
+      "id": "spx-live",
+      "minute": 539,
+      "activity": "watching",
+      "tag": "SPX",
+      "needsYou": false,
+      "title": "Morning plan is on the desk",
+      "detail": "From here the bot watches completed 5-minute closes around the stated levels. It does not send a second copy of the plan."
+    },
+    {
+      "id": "open",
+      "minute": 570,
+      "activity": "watching",
+      "tag": "SPX",
+      "needsYou": false,
+      "title": "Cash open",
+      "detail": "The invalidation clock is a completed 5-minute bar, not a touch of the price. The gate ignores a bar that has not closed."
+    },
+    {
+      "id": "scan-am",
+      "minute": 615,
+      "activity": "scanning",
+      "tag": "News",
+      "needsYou": false,
+      "title": "Morning news scan",
+      "detail": "Around 10:15 AM ET the bot looks for a news-driven stock move. At most two special alerts go out in a day."
+    },
+    {
+      "id": "nvda",
+      "minute": 625,
+      "activity": "scanning",
+      "tag": "NVDA",
+      "needsYou": true,
+      "title": "NVDA draft needs approval",
+      "detail": "Logged at 10:25 AM ET as post 2128873405118099628. The wording below is the sample alert, unchanged.",
+      "draft": {
+        "kind": "verbatim",
+        "source": "workflow/examples/special_alerts_2026-12-04.json",
+        "text": "Special alert: $NVDA -9.1% on OpenAI revenue-miss report, 10-Q delay\nGapped under Nov 25 low 141.2, below VWAP 139.5, 117M shares in hour one\nHold 136.7 → 141.2 retest. Lose 136.7 → 124.5 Nov 20 low.\nDoes 124.5 hold this month? Yes/No\n$NVDA #StockMarket\nNot financial advice."
+      }
+    },
+    {
+      "id": "break-check",
+      "minute": 645,
+      "activity": "break-check",
+      "tag": "SPX",
+      "needsYou": false,
+      "title": "SPX break check",
+      "detail": "midday_gate.py runs first. A quiet result stops the routine with no message. A draft is possible only after a completed 5-minute close through a level since the last post. The routine then drops a break if that close is more than 90 minutes old, sends at most one break post a day, holds if @docking posted in the last 45 minutes, and never names a level price already traded through."
+    },
+    {
+      "id": "btc-draw",
+      "minute": 688,
+      "activity": "drawing",
+      "tag": "BTC",
+      "needsYou": false,
+      "title": "Drawing the BTC plan",
+      "detail": "Sample plan time is 11:28 AM ET. The line is the 10 AM hourly low. Spot in the file is 50,955. Invalidation is an hourly close under the line.",
+      "levels": {
+        "line": "50,650",
+        "up": [
+          "51,590",
+          "52,516"
+        ],
+        "down": [
+          "50,300",
+          "50,018"
+        ],
+        "invalidation": "Hourly close under 50,650"
+      }
+    },
+    {
+      "id": "btc-draft",
+      "minute": 700,
+      "activity": "drawing",
+      "tag": "BTC",
+      "needsYou": true,
+      "title": "BTC plan draft",
+      "detail": "The full wording is stored on the sample levels file. The posts log shows it on the desk at 12:45 PM ET as post 2128908574264803525.",
+      "draft": {
+        "kind": "verbatim",
+        "source": "workflow/examples/btc_levels_2026-12-04.json",
+        "text": "Docking's Desk BTC Plan, Dec 4: $BTC line 50,650\nThe bounce off 50,018 must hold.\nHold → 51,590, then 52,516\nLose → 50,300, then 50,018\nInvalidation: hourly close under 50,650\nNSA quantum-crypto warning still weighs.\nDoes 50,650 hold? Yes/No\n$BTC #Bitcoin\nNot financial advice."
+      }
+    },
+    {
+      "id": "btc-live",
+      "minute": 765,
+      "activity": "watching",
+      "tag": "BTC",
+      "needsYou": false,
+      "title": "BTC plan is on the desk",
+      "detail": "Hourly closes are the clock for this plan. btc_gate.py counts a bar only after the hour has finished, and it names files btc_levels_ so the SPX glob cannot see them."
+    },
+    {
+      "id": "scan-pm",
+      "minute": 855,
+      "activity": "scanning",
+      "tag": "News",
+      "needsYou": false,
+      "title": "Afternoon news scan",
+      "detail": "Second pass, around 2:15 PM ET. The morning already used one special alert, so one slot is left."
+    },
+    {
+      "id": "docu",
+      "minute": 865,
+      "activity": "scanning",
+      "tag": "DOCU",
+      "needsYou": true,
+      "title": "DOCU draft needs approval",
+      "detail": "Logged at 2:25 PM ET as post 2128933791322284377. The wording below is the sample alert, unchanged.",
+      "draft": {
+        "kind": "verbatim",
+        "source": "workflow/examples/special_alerts_2026-12-04.json",
+        "text": "Special alert: $DOCU +14.8% on Q3 beat and raised guidance\nGapped over its 1-year high 85.90, volume 3x avg, trading under VWAP 90.06\nHold 85.90 → 93.34 high retest. Lose 85.90 → 78.32 20-day.\nDoes the gap hold into Monday? Yes/No\n$DOCU #StockMarket\nNot financial advice."
+      }
+    },
+    {
+      "id": "hold",
+      "minute": 940,
+      "activity": "watching",
+      "tag": "SPX",
+      "needsYou": false,
+      "title": "Watching, with the hold rule in force",
+      "detail": "The last logged post was 2:25 PM. A break in the following 45 minutes would be held, not drafted. The sample log has no second break post. The cap is still one break post for the day."
+    },
+    {
+      "id": "spx-grade",
+      "minute": 970,
+      "activity": "grading",
+      "tag": "SPX",
+      "needsYou": false,
+      "title": "Grading the SPX close",
+      "detail": "After the cash close every stated level is marked hit, missed, or never tested, and misses stay on the card. This sample has the Dec 4 plan and does not include the Dec 4 SPX grade sheet, so the replay does not invent hits or misses."
+    },
+    {
+      "id": "btc-grade",
+      "minute": 1060,
+      "activity": "grading",
+      "tag": "BTC",
+      "needsYou": true,
+      "title": "BTC evening scorecard",
+      "detail": "Grades saved on the sample file: 50,650 failed, 50,300 hit, 50,018 hit, 51,590 never tested, 52,516 never tested. From the plan to the grade: high 51,020, low 41,825, last 44,602 (−12.5%). The posts log does not give this card its own id.",
+      "draft": {
+        "kind": "verbatim",
+        "source": "workflow/examples/btc_levels_2026-12-04.json",
+        "text": "$BTC scorecard: line lost, both downside targets hit.\n50,650 ✘\n50,300 ✔ / 50,018 ✔\n51,590 / 52,516 untested\nPlan to now: high 51,020, low 41,825, now 44,602 (-12.5%)\nNext: up 52,516, down any break under 41,825\nDoes 41,825 hold? Yes/No\n$BTC #Bitcoin\nNot financial advice."
+      }
+    },
+    {
+      "id": "hitrate",
+      "minute": 1070,
+      "activity": "grading",
+      "tag": "Week",
+      "needsYou": true,
+      "title": "Friday hit rate",
+      "detail": "Pending weekly line in the sample log: SPX 12-3 (80%) and BTC 7-5 (58%), which is 12 of 15 and 7 of 12. It is a draft for approval, same as every other post. An earlier week (Nov 23) is what hitrate_card.py draws.",
+      "draft": {
+        "kind": "snippet",
+        "source": "workflow/examples/posts_log.csv",
+        "text": "Mixed week, with misses: SPX 12-3 (80%), BTC 7-5 (58%)."
+      }
+    },
+    {
+      "id": "btc-update",
+      "minute": 1072,
+      "activity": "grading",
+      "tag": "BTC",
+      "needsYou": true,
+      "title": "BTC update draft",
+      "detail": "Pending log line at 5:52 PM ET. A person still has to approve it. The short wording is all the log stored.",
+      "draft": {
+        "kind": "snippet",
+        "source": "workflow/examples/posts_log.csv",
+        "text": "$BTC update: 50,650 plan line lost, both downside targets hit."
+      }
+    },
+    {
+      "id": "replies",
+      "minute": 1100,
+      "activity": "idle",
+      "tag": "Desk",
+      "needsYou": false,
+      "title": "Reply ideas, then idle",
+      "detail": "Reply-question notes are drafted once on weekday evenings, around 6 PM ET. The bot does not send them. This sample does not include reply text. After that the desk goes idle."
+    },
+    {
+      "id": "sleep",
+      "minute": 1245,
+      "activity": "sleeping",
+      "tag": "Desk",
+      "needsYou": false,
+      "title": "After hours",
+      "detail": "Lights down. The next premarket pull is the next morning. Friday's hit-rate draft is the last scheduled piece of the week."
+    }
+  ]
+}

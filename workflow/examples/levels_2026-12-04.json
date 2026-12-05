@@ -1,0 +1,20 @@
+{
+ "date": "2026-12-04",
+ "instrument": "SPX",
+ "line": 7357,
+ "up": [
+  7393,
+  7406
+ ],
+ "down": [
+  7345,
+  7312
+ ],
+ "invalidation": {
+  "rule": "5-min close under",
+  "level": 7345
+ },
+ "plan_time_et": "2026-12-04 08:40",
+ "post_id": "2128851775792816500",
+ "notes": "SPX implied from SPY premarket (SPX/SPY ratio at Thu close). Thu SPX H 7421.78 L 7345.47 C 7405.98 VWAP~7392.98 open 7356.76; premarket implied H 7389.9 L 7312.4; ES ON H 7420.25 L 7316.75. Catalyst: strong Nov jobs report (NFP Dec 4)."
+}
