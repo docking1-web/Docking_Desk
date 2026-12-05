@@ -1,0 +1,28 @@
+# Secrets and local runtime. Never commit these.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+telegram_chat_id.txt
+**/*chat_id*.txt
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+office/dist/
+
+# Local market dumps and generated chart files
+y_*.json
+scorecard_*.png
+hitrate_card_*.png
+
+# OS
+.DS_Store

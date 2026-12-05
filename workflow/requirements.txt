@@ -1,0 +1,4 @@
+# Optional. The gates and telegram.py use the Python standard library.
+# chart_eod.py needs matplotlib. hitrate_card.py needs Pillow.
+matplotlib>=3.8
+Pillow>=10.0
