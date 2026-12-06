@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff734f'/%3E%3C/svg%3E">
+<title>Light bots</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    background: radial-gradient(1100px 680px at 50% 42%, #12182a 0%, #05070e 68%);
+    color: #f4f7fc;
+    font-family: system-ui, "Segoe UI", sans-serif;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  #app { position: fixed; inset: 0; margin: 0; padding: 0; }
+
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 0 0;
+    overflow: hidden;
+    background: #070b14;
+    box-sizing: border-box;
+  }
+  #stage.pop {
+    width: min(360px, 100%);
+    height: min(203px, 100%);
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  #stage.orb {
+    width: min(120px, 100%);
+    height: min(120px, 100%);
+    border-radius: 50%;
+    background: transparent;
+    overflow: visible;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.45);
+  }
+  #stage.orb #view { border-radius: 50%; }
+  #stage.orb.attention { animation: amber 1.7s ease-in-out infinite; }
+  @keyframes amber {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(255, 186, 74, 0.55), 0 0 16px 2px rgba(255, 160, 48, 0.35); }
+    50% { box-shadow: 0 0 0 3px rgba(255, 210, 120, 1), 0 0 26px 6px rgba(255, 170, 48, 0.75); }
+  }
+  #view { display: block; width: 100%; height: 100%; background: #070b14; }
+
+  .frost {
+    background: rgba(14, 18, 32, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  }
+
+  #strip {
+    position: fixed;
+    z-index: 5;
+    left: 0;
+    top: 0;
+    width: min(680px, calc(100vw - 16px));
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-sizing: border-box;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #f4f7fc;
+  }
+  #strip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #strip.summary { border-radius: 12px; }
+  #strip .sum { font-size: 12px; font-weight: 650; color: #f4f7fc; text-align: center; }
+  body.mode-pop #strip { width: min(344px, calc(100vw - 16px)); }
+  body.mode-orb #strip {
+    width: min(108px, calc(100vw - 12px));
+    min-height: 0;
+    padding: 2px 22px 2px 4px;
+    justify-content: flex-start;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .pill { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap; }
+  .pill .row { display: flex; align-items: center; gap: 6px; }
+  .pill .nm {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f7faff;
+  }
+  .pill .meta { font-size: 12px; color: #e7eef8; }
+  .pill.need .meta { color: #ffe0a3; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+  #need-badge {
+    position: fixed;
+    z-index: 6;
+    left: 0;
+    top: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 99px;
+    background: #ffbf3c;
+    color: #1a1204;
+    font-size: 12px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 2px rgba(255, 196, 80, 0.55);
+  }
+  body.mode-orb #need-badge.on { display: flex; }
+
+  #card {
+    position: fixed;
+    z-index: 6;
+    left: 0;
+    top: 0;
+    width: 210px;
+    box-sizing: border-box;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  #card[hidden] { display: none; }
+  #card .card-bar { display: flex; align-items: center; gap: 6px; }
+  #card-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #f7faff;
+  }
+  #card button {
+    height: 44px;
+    min-width: 44px;
+    flex: 0 0 auto;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 750;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #yes {
+    color: #1a0c06;
+    border: 0;
+    background: linear-gradient(180deg, #ffb088, #ff6a3d);
+  }
+  #no {
+    color: #f7faff;
+    background: #1c2436;
+    border: 1px solid #c5d0e4;
+  }
+  #card button:hover { filter: brightness(1.06); }
+  #card button:active { transform: scale(0.985); }
+  body.mode-orb #card {
+    width: 108px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  body.mode-orb #card-name,
+  body.mode-orb #card-dot { display: none; }
+  body.mode-orb #card .card-bar { gap: 4px; }
+  body.mode-orb #card button { flex: 1; padding: 0 4px; }
+  kbd { font: inherit; font-size: 0.85em; margin-left: 4px; color: inherit; }
+
+  #dock {
+    position: fixed;
+    z-index: 25;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 16px;
+  }
+  @media (max-width: 400px), (max-height: 280px) {
+    #dock { display: none; }
+  }
+  #dock .groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #dock .group {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(8, 12, 22, 0.45);
+  }
+  #dock button {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 0;
+    background: transparent;
+    color: #f4f7fc;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #dock button[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  }
+  #hint {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #d7e3f5;
+  }
+
+  #perf {
+    position: fixed;
+    z-index: 40;
+    left: 12px;
+    bottom: 12px;
+    width: 280px;
+    box-sizing: border-box;
+    padding: 7px 10px 8px;
+    border-radius: 12px;
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #e8eef8;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  #perf.is-on { opacity: 1; visibility: visible; }
+  #perf strong { font-weight: 700; color: #fff; font-size: 13px; }
+  button:focus-visible, #strip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    #stage.orb.attention { animation: none; box-shadow: 0 0 0 3px #ffd078, 0 0 18px 4px rgba(255, 170, 48, 0.7); }
+  }
+  #gl-fail {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: #ffb4a2;
+  }
+</style>
+</head>
+<body class="mode-full">
+<main id="app">
+  <h1 class="sr">Light bots</h1>
+  <div id="stage" class="full">
+    <canvas id="view" aria-hidden="true"></canvas>
+    <div id="gl-fail"></div>
+  </div>
+  <div id="strip" class="frost" role="status" tabindex="0" aria-label="Bot status"></div>
+  <div id="need-badge" hidden>1</div>
+  <div id="card" class="frost" role="dialog" aria-labelledby="card-title" hidden>
+    <p id="card-title" class="sr">Bot Alpha is awaiting your input</p>
+    <div class="card-bar">
+      <span class="dot" id="card-dot"></span>
+      <span id="card-name">Alpha</span>
+      <button type="button" id="yes">Yes</button>
+      <button type="button" id="no">No</button>
+    </div>
+  </div>
+  <nav id="dock" class="frost" aria-label="Scene size and load">
+    <div class="groups">
+      <div class="group" role="group" aria-label="Size">
+        <button type="button" data-mode="full" aria-pressed="true">Full<kbd>1</kbd></button>
+        <button type="button" data-mode="pop" aria-pressed="false">Pop-out<kbd>2</kbd></button>
+        <button type="button" data-mode="orb" aria-pressed="false">Orb<kbd>3</kbd></button>
+      </div>
+      <div class="group" role="group" aria-label="Bot count">
+        <button type="button" data-count="3" aria-pressed="true">3</button>
+        <button type="button" data-count="10" aria-pressed="false">10</button>
+        <button type="button" data-count="30" aria-pressed="false">30</button>
+      </div>
+    </div>
+    <p id="hint">1–3 size · Y / N · F frame rate</p>
+  </nav>
+</main>
+<aside id="perf" class="frost" aria-label="Performance">
+  <div><strong id="pf-fps">–</strong> fps</div>
+  <div id="pf-ms">warming up</div>
+  <div id="pf-res">–</div>
+</aside>
+<script>
+/*
+ * Light bots — a standalone abstract-light performance sketch.
+ *
+ * Renderer: WebGL1, no libraries and no network. Canvas 2D would redraw every
+ * mote on the CPU. Here the ribbons, dust, and trails are one point-sprite
+ * batch, the halos are one additive quad batch, and the faces are one
+ * alpha-blended quad batch. Glow is an analytic gaussian, not a blur pass.
+ * The backing store follows devicePixelRatio, never above 1.5 and never
+ * below one backing pixel per CSS pixel. The pixel budget is 1440×900, so
+ * that window stays at 1:1 or sharper. The loop pauses while the tab is
+ * hidden. Reduced motion keeps the bots still and skips the Yes burst.
+ *
+ * Open this file from disk, or from the repo root:
+ *   python3 -m http.server
+ *   http://127.0.0.1:8000/demos/light-bots/
+ */
+(function () {
+  'use strict';
+
+  var BASE = [
+    [1.00, 0.45, 0.31],
+    [0.27, 0.78, 1.00],
+    [0.73, 0.96, 0.32]
+  ];
+  var NAMES = ['Alpha','Beta','Gamma','Delta','Epsilon','Zeta','Eta','Theta','Iota','Kappa','Lambda','Mu','Nu','Xi','Omicron','Pi','Rho','Sigma','Tau','Upsilon','Phi','Chi','Psi','Omega'];
+  var PROJECTS = ['Ribbon','Harbor','Lattice','Ember','Drift','Quill','Nimbus','Spindle','Vesper','Mote','Lumen','Fathom','Halo','Pebble','Iris','Grove','Marble','Silk','Comet','Willow','Flux','Opal','Tide','Kindle','Prism','Aster','Bloom','Nest','Cinder','Aurora'];
+  var TRAIL = 16;
+  var FRAME_CAP = 480;
+  var MAX_PTS = 8192;
+  var MAX_HALO = 96 * 6;
+  var MAX_FACE = 40 * 6;
+  var BURST_N = 180;
+  var DUST_N = 80;
+
+  var stage = document.getElementById('stage');
+  var canvas = document.getElementById('view');
+  var strip = document.getElementById('strip');
+  var card = document.getElementById('card');
+  var cardName = document.getElementById('card-name');
+  var cardTitle = document.getElementById('card-title');
+  var needBadge = document.getElementById('need-badge');
+  var cardDot = document.getElementById('card-dot');
+  var yesBtn = document.getElementById('yes');
+  var noBtn = document.getElementById('no');
+  var dock = document.getElementById('dock');
+  var pfFps = document.getElementById('pf-fps');
+  var pfMs = document.getElementById('pf-ms');
+  var pfRes = document.getElementById('pf-res');
+  var failEl = document.getElementById('gl-fail');
+
+  var mode = 'full';
+  var bots = [];
+  var asker = null;
+  var askIn = 13;
+  var askCursor = 1;
+  var time = 0;
+  var cssW = 0, cssH = 0, curDpr = 1, deviceDpr = 1;
+  var MAX_DPR = 1.5;
+  var PIXEL_BUDGET = 1440 * 900;
+  var calmMotion = false;
+  var tDraw = 0;
+  var perfForce = null;
+  var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var summaryMode = false;
+  var raf = 0;
+  var lastT = 0;
+  var framesSeen = 0;
+  var running = false;
+  var gl = null;
+  var maxPoint = 64;
+  var rendererName = '';
+  var pointCount = 0;
+  var haloCount = 0;
+  var faceCount = 0;
+  var cardX = NaN, cardY = NaN;
+  var lastSample = null;
+  var truncated = false;
+  var perfShown = 0;
+
+  var frameDt = new Float64Array(FRAME_CAP);
+  var frameWork = new Float64Array(FRAME_CAP);
+  var frameAt = new Float64Array(FRAME_CAP);
+  var frameI = 0;
+  var frameCount = 0;
+
+  var pointData = new Float32Array(MAX_PTS * 7);
+  var haloData = new Float32Array(MAX_HALO * 9);
+  var faceData = new Float32Array(MAX_FACE * 12);
+  var scratchDt = new Float64Array(FRAME_CAP);
+  var scratchWork = new Float64Array(FRAME_CAP);
+  var sampleObj = {
+    fps: 0, avg: 0, p95: 0, worst: 0,
+    workAvg: 0, workP95: 0, workWorst: 0, samples: 0
+  };
+  var dust = [];
+  var bursts = [];
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function frac(v) { return v - Math.floor(v); }
+  function smoothstep(a, b, x) {
+    var t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0;
+      a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function cssColor(c, a) {
+    var r = Math.round(clamp(c[0], 0, 1) * 255);
+    var g = Math.round(clamp(c[1], 0, 1) * 255);
+    var b = Math.round(clamp(c[2], 0, 1) * 255);
+    if (a == null) return 'rgb(' + r + ',' + g + ',' + b + ')';
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function mixWhite(c, t) {
+    return [c[0] * (1 - t) + t, c[1] * (1 - t) + t, c[2] * (1 - t) + t];
+  }
+  function botName(i) { return i < NAMES.length ? NAMES[i] : ('Bot ' + (i + 1)); }
+  function colorOf(i) {
+    var b = BASE[i % 3];
+    var wob = ((i * 47) % 10) / 10 - 0.5;
+    return [
+      clamp(b[0] + wob * 0.06, 0, 1),
+      clamp(b[1] + wob * 0.04, 0, 1),
+      clamp(b[2] - wob * 0.05, 0, 1)
+    ];
+  }
+  function stateLabel(phase) {
+    if (phase === 'needs') return 'needs you';
+    return phase;
+  }
+
+  function makeBots(n) {
+    bots = [];
+    for (var i = 0; i < n; i++) {
+      var seed = (0xA11CE + i * 997) >>> 0;
+      var wpShape = [];
+      for (var k = 0; k < 4; k++) {
+        var a = (seed % 628) / 100 + k * 1.7;
+        wpShape.push({ x: Math.cos(a), y: Math.sin(a) * 0.72 });
+      }
+      bots.push({
+        i: i,
+        name: botName(i),
+        project: PROJECTS[i % PROJECTS.length],
+        color: colorOf(i),
+        seed: seed,
+        phase: i === 0 ? 'needs' : 'working',
+        progress: i === 0 ? 0.36 : (0.22 + ((i * 37) % 55) / 100),
+        nextThink: 4.5 + (i % 5) * 0.85,
+        thinkUntil: 0,
+        x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0,
+        homeX: 0, homeY: 0, constX: 0, constY: 0,
+        core: 16, wander: 20, span: 40,
+        wp: i % 4,
+        wpShape: wpShape,
+        trailX: new Float32Array(TRAIL),
+        trailY: new Float32Array(TRAIL),
+        trailI: 0,
+        lookX: 0, lookY: 0,
+        react: 0, reactDur: 0.85, reactKind: 0,
+        phaseT: 0,
+        nodeOff: [],
+        cloud: [],
+        shownPhase: ''
+      });
+    }
+    asker = bots[0];
+    askCursor = 1 % bots.length;
+    askIn = 13;
+    for (var b = 0; b < bursts.length; b++) bursts[b].life = 0;
+  }
+
+  function fillTrail(bot) {
+    for (var i = 0; i < TRAIL; i++) {
+      bot.trailX[i] = bot.x;
+      bot.trailY[i] = bot.y;
+    }
+    bot.trailI = 0;
+  }
+
+  function placeNodes(bot) {
+    var rand = mulberry32(bot.seed);
+    var n = 8;
+    var radius = Math.max(14, bot.span);
+    var rot = rand() * Math.PI * 2;
+    var nodes = [];
+    for (var i = 0; i < n; i++) {
+      var u = i / (n - 1);
+      var a = rot + u * 1.7 - 0.85;
+      var rr = radius * (0.42 + 0.58 * u);
+      nodes.push({
+        x: Math.cos(a) * rr + (rand() - 0.5) * radius * 0.12,
+        y: Math.sin(a) * rr * 0.7 + (rand() - 0.5) * radius * 0.1
+      });
+    }
+    var cloud = [];
+    for (var c = 0; c < 18; c++) {
+      var ca = rand() * Math.PI * 2;
+      var cr = radius * (0.15 + rand() * 0.95);
+      cloud.push({
+        x: Math.cos(ca) * cr,
+        y: Math.sin(ca) * cr * 0.72,
+        s: 0.35 + rand() * 1.1
+      });
+    }
+    bot.nodeOff = nodes;
+    bot.cloud = cloud;
+  }
+
+  function layout(snap) {
+    var n = bots.length;
+    if (cssW < 2 || cssH < 2) return;
+    if (mode === 'orb') {
+      var R = Math.min(cssW, cssH) * (n <= 3 ? 0.22 : n <= 10 ? 0.28 : 0.33);
+      var spin = tDraw * 0.18;
+      for (var i = 0; i < n; i++) {
+        var a = -Math.PI / 2 + (i / n) * Math.PI * 2 + spin;
+        var bot = bots[i];
+        bot.homeX = cssW * 0.5 + Math.cos(a) * R;
+        bot.homeY = cssH * 0.5 + Math.sin(a) * R;
+        bot.constX = bot.homeX;
+        bot.constY = bot.homeY;
+        bot.core = n <= 3 ? Math.min(cssW, cssH) * 0.115 : n <= 10 ? 6.2 : 4.0;
+        bot.wander = 1.1;
+        bot.span = bot.core;
+      }
+    } else {
+      var cols = n <= 3 ? n : n <= 10 ? 5 : 6;
+      var rows = Math.ceil(n / cols);
+      var top = mode === 'pop' ? 48 : 64;
+      var bottom = mode === 'full' ? 86 : 12;
+      var left = 18;
+      var right = 18;
+      var gw = Math.max(10, cssW - left - right);
+      var gh = Math.max(10, cssH - top - bottom);
+      var cellW = gw / cols;
+      var cellH = gh / rows;
+      for (var j = 0; j < n; j++) {
+        var c = j % cols;
+        var r = Math.floor(j / cols);
+        var cx = left + (c + 0.5) * cellW;
+        var cy = top + (r + 0.5) * cellH;
+        var item = bots[j];
+        item.homeX = cx - cellW * 0.12;
+        item.homeY = cy + Math.min(8, cellH * 0.03);
+        item.constX = cx + cellW * 0.2;
+        item.constY = cy - Math.min(14, cellH * 0.06);
+        var m = Math.min(cellW, cellH);
+        item.core = clamp(m * 0.16, 6.5, 26);
+        item.wander = clamp(m * 0.14, 4, item.core * 2.2);
+        item.span = clamp(m * 0.34, 20, 120);
+      }
+    }
+    if (snap) {
+      for (var s = 0; s < bots.length; s++) {
+        var b = bots[s];
+        b.x = b.homeX;
+        b.y = b.homeY;
+        b.vx = 0;
+        b.vy = 0;
+        b.tx = b.homeX;
+        b.ty = b.homeY;
+        fillTrail(b);
+        placeNodes(b);
+      }
+    }
+  }
+
+  function chooseDpr(w, h) {
+    deviceDpr = window.devicePixelRatio || 1;
+    var area = Math.max(1, w * h);
+    var budgetDpr = Math.sqrt(PIXEL_BUDGET / area);
+    var cap = Math.min(MAX_DPR, Math.max(budgetDpr, 1));
+    var used = Math.min(deviceDpr, cap);
+    if (deviceDpr >= 1 && used < 1) used = 1;
+    return used;
+  }
+
+  function syncSize() {
+    var w = stage.clientWidth || 0;
+    var h = stage.clientHeight || 0;
+    if (w < 2 || h < 2) return;
+    var dpr = chooseDpr(w, h);
+    var bw = Math.max(1, Math.round(w * dpr));
+    var bh = Math.max(1, Math.round(h * dpr));
+    var changed = bw !== canvas.width || bh !== canvas.height || w !== cssW || h !== cssH || Math.abs(dpr - curDpr) > 0.001;
+    cssW = w;
+    cssH = h;
+    curDpr = dpr;
+    if (changed) {
+      canvas.width = bw;
+      canvas.height = bh;
+      layout(true);
+    }
+  }
+
+  function wantSummary() {
+    return mode !== 'full' || bots.length > 4;
+  }
+
+  function syncStrip() {
+    summaryMode = wantSummary();
+    strip.textContent = '';
+    strip.classList.toggle('summary', summaryMode);
+    if (summaryMode) {
+      var line = document.createElement('span');
+      line.className = 'sum';
+      line.id = 'strip-sum';
+      strip.appendChild(line);
+    } else {
+      for (var i = 0; i < bots.length; i++) {
+        var bot = bots[i];
+        var pill = document.createElement('div');
+        pill.className = 'pill';
+        var row = document.createElement('span');
+        row.className = 'row';
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.background = cssColor(bot.color);
+        dot.style.boxShadow = '0 0 8px ' + cssColor(bot.color);
+        var nm = document.createElement('span');
+        nm.className = 'nm';
+        nm.textContent = bot.name;
+        var meta = document.createElement('span');
+        meta.className = 'meta';
+        row.appendChild(dot);
+        row.appendChild(nm);
+        pill.appendChild(row);
+        pill.appendChild(meta);
+        strip.appendChild(pill);
+        bot.metaEl = meta;
+        bot.pillEl = pill;
+        bot.shownPhase = '';
+      }
+    }
+    tickStrip();
+  }
+
+  function tickStrip() {
+    var needs = 0, working = 0, thinking = 0, done = 0;
+    for (var i = 0; i < bots.length; i++) {
+      var bot = bots[i];
+      if (bot.phase === 'needs') needs++;
+      else if (bot.phase === 'thinking') thinking++;
+      else if (bot.phase === 'done') done++;
+      else working++;
+      if (!summaryMode && bot.metaEl && bot.shownPhase !== bot.phase) {
+        bot.shownPhase = bot.phase;
+        bot.metaEl.textContent = bot.project + ' · ' + stateLabel(bot.phase);
+        bot.pillEl.classList.toggle('need', bot.phase === 'needs');
+        bot.pillEl.title = bot.name + ' · ' + bot.project + ' · ' + stateLabel(bot.phase);
+      }
+    }
+    var parts = [];
+    if (needs) parts.push(needs + ' needs you');
+    if (working) parts.push(working + ' working');
+    if (thinking) parts.push(thinking + ' thinking');
+    if (done) parts.push(done + ' done');
+    var text = parts.join(' · ') || 'quiet';
+    if (summaryMode) {
+      var el = document.getElementById('strip-sum');
+      if (el && el.textContent !== text) el.textContent = text;
+      strip.setAttribute('aria-label', text);
+    } else {
+      strip.setAttribute('aria-label', text);
+    }
+    if (needBadge) {
+      if (needs && mode === 'orb') {
+        needBadge.hidden = false;
+        needBadge.textContent = String(needs);
+        needBadge.classList.add('on');
+      } else {
+        needBadge.hidden = true;
+        needBadge.classList.remove('on');
+      }
+    }
+  }
+
+  function syncCard() {
+    var on = !!asker;
+    card.hidden = !on;
+    stage.classList.toggle('attention', on);
+    if (!on) return;
+    if (cardName.textContent !== asker.name) cardName.textContent = asker.name;
+    var spoken = 'Bot ' + asker.name + ' is awaiting your input';
+    if (cardTitle.textContent !== spoken) cardTitle.textContent = spoken;
+    cardDot.style.background = cssColor(asker.color);
+    cardDot.style.boxShadow = '0 0 8px ' + cssColor(asker.color);
+    var top = mixWhite(asker.color, 0.28);
+    yesBtn.style.background = 'linear-gradient(180deg, ' + cssColor(top) + ', ' + cssColor(asker.color) + ')';
+    yesBtn.style.boxShadow = '0 0 18px ' + cssColor(asker.color, 0.38);
+    var ink = (asker.color[0] + asker.color[1] + asker.color[2]) > 2.15 ? '#1a1404' : '#1a0c06';
+    yesBtn.style.color = ink;
+    placeChrome(false);
+  }
+
+  function answer(yes) {
+    if (!asker) return;
+    var bot = asker;
+    asker = null;
+    bot.phase = 'working';
+    bot.nextThink = time + 5 + Math.random() * 3;
+    bot.react = 0.85;
+    bot.reactDur = 0.85;
+    bot.reactKind = yes ? 1 : -1;
+    if (yes && !motionQuery.matches) addBurst(bot.x, bot.y, bot.color, 16);
+    askIn = 12 + Math.random() * 6;
+    askCursor = (bot.i + 1) % bots.length;
+    cardX = NaN;
+    syncCard();
+  }
+
+  function addBurst(x, y, col, n) {
+    var spawned = 0;
+    for (var i = 0; i < bursts.length && spawned < n; i++) {
+      var p = bursts[i];
+      if (p.life > 0) continue;
+      var a = Math.random() * Math.PI * 2;
+      var sp = 24 + Math.random() * 78;
+      p.x = x;
+      p.y = y;
+      p.vx = Math.cos(a) * sp;
+      p.vy = Math.sin(a) * sp;
+      p.life = 0.55 + Math.random() * 0.35;
+      p.max = p.life;
+      p.r = col[0];
+      p.g = col[1];
+      p.b = col[2];
+      spawned++;
+    }
+  }
+
+  function updateAsk(dt) {
+    if (asker) return;
+    askIn -= dt;
+    if (askIn > 0) return;
+    for (var k = 0; k < bots.length; k++) {
+      var b = bots[(askCursor + k) % bots.length];
+      if (b.phase === 'done') continue;
+      b.phase = 'needs';
+      asker = b;
+      b.react = 0;
+      syncCard();
+      return;
+    }
+    askIn = 2;
+  }
+
+  function step(dt) {
+    calmMotion = motionQuery.matches;
+    time += dt;
+    tDraw = calmMotion ? 0 : time;
+    layout(false);
+    for (var i = 0; i < bots.length; i++) {
+      var bot = bots[i];
+      if (bot.phase === 'working') {
+        bot.progress = Math.min(1, bot.progress + dt * 0.04);
+        if (bot.progress >= 1) {
+          bot.phase = 'done';
+          bot.phaseT = time;
+          addBurst(bot.constX, bot.constY, bot.color, 18);
+        } else if (time > bot.nextThink) {
+          bot.phase = 'thinking';
+          bot.thinkUntil = time + 1.5 + Math.random() * 1.3;
+        }
+      } else if (bot.phase === 'thinking') {
+        bot.progress = Math.min(0.98, bot.progress + dt * 0.01);
+        if (time > bot.thinkUntil) {
+          bot.phase = 'working';
+          bot.nextThink = time + 5.5 + Math.random() * 4;
+        }
+      } else if (bot.phase === 'done') {
+        if (time - bot.phaseT > 2.05) {
+          bot.progress = 0;
+          bot.seed = (bot.seed + 0x9e3779b9) >>> 0;
+          bot.phase = 'working';
+          bot.phaseT = time;
+          bot.nextThink = time + 6 + Math.random() * 3;
+          placeNodes(bot);
+        }
+      }
+      if (calmMotion) {
+        bot.tx = bot.homeX;
+        bot.ty = bot.homeY;
+        bot.vx = 0;
+        bot.vy = 0;
+        bot.x = bot.homeX;
+        bot.y = bot.homeY;
+        bot.react = 0;
+      } else if (bot.phase === 'working') {
+        var w = bot.wpShape[bot.wp];
+        bot.tx = bot.homeX + w.x * bot.wander;
+        bot.ty = bot.homeY + w.y * bot.wander;
+        if (Math.hypot(bot.x - bot.tx, bot.y - bot.ty) < Math.max(5, bot.core * 0.35)) {
+          bot.wp = (bot.wp + 1) % bot.wpShape.length;
+        }
+      } else if (bot.phase === 'thinking') {
+        var ang = tDraw * 0.55 + bot.i;
+        bot.tx = bot.homeX + Math.cos(ang) * bot.wander * 0.75;
+        bot.ty = bot.homeY + Math.sin(ang) * bot.wander * 0.48;
+      } else if (bot.phase === 'needs') {
+        bot.tx = bot.homeX;
+        bot.ty = bot.homeY;
+      } else {
+        bot.tx = bot.homeX + (bot.constX - bot.homeX) * 0.35;
+        bot.ty = bot.homeY + (bot.constY - bot.homeY) * 0.2;
+      }
+      if (!calmMotion) {
+        var stiff = bot.phase === 'needs' ? 14 : 6.5;
+        var damp = bot.phase === 'needs' ? 11 : 5.2;
+        bot.vx = (bot.vx + (bot.tx - bot.x) * stiff * dt) * Math.exp(-damp * dt);
+        bot.vy = (bot.vy + (bot.ty - bot.y) * stiff * dt) * Math.exp(-damp * dt);
+        bot.x += bot.vx * dt;
+        bot.y += bot.vy * dt;
+        if (bot.react > 0) bot.react -= dt;
+      }
+
+      var tlx = 0;
+      var tly = 0;
+      if (bot.phase === 'needs') tly = -0.07;
+      else if (bot.phase === 'thinking') {
+        tly = 0.08;
+        tlx = Math.sin(tDraw * 0.7 + bot.i) * 0.045;
+      } else {
+        var dx = bot.tx - bot.x;
+        var dy = bot.ty - bot.y;
+        var mag = Math.hypot(dx, dy) || 1;
+        tlx = clamp(dx / mag * 0.07, -0.08, 0.08);
+        tly = clamp(-dy / mag * 0.05, -0.06, 0.06);
+      }
+      var lk = 1 - Math.exp(-8 * dt);
+      bot.lookX += (tlx - bot.lookX) * lk;
+      bot.lookY += (tly - bot.lookY) * lk;
+
+      var bob = calmMotion ? 0 : Math.sin(tDraw * 1.65 + bot.i * 1.3) * bot.core * 0.12;
+      var drawX = bot.x;
+      var drawY = bot.y - bob;
+      if (!calmMotion && bot.react > 0) {
+        var u = clamp(bot.react / bot.reactDur, 0, 1);
+        if (bot.reactKind > 0) drawY -= Math.sin((1 - u) * Math.PI) * bot.core * 0.55;
+        else drawX += Math.sin(tDraw * 34) * bot.core * 0.2 * u;
+      }
+      bot.drawX = drawX;
+      bot.drawY = drawY;
+      bot.trailX[bot.trailI] = drawX;
+      bot.trailY[bot.trailI] = drawY;
+      bot.trailI = (bot.trailI + 1) % TRAIL;
+    }
+    if (!calmMotion) {
+      for (var d = 0; d < dust.length; d++) {
+        dust[d].y -= dust[d].v * dt;
+        if (dust[d].y < 0) dust[d].y += 1;
+      }
+    }
+    for (var p = 0; p < bursts.length; p++) {
+      var q = bursts[p];
+      if (q.life <= 0) continue;
+      q.life -= dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vx *= Math.exp(-1.4 * dt);
+      q.vy = q.vy * Math.exp(-1.4 * dt) + 18 * dt;
+    }
+    updateAsk(dt);
+    tickStrip();
+  }
+
+  function eyeOpen(bot) {
+    if (calmMotion) return 1;
+    var period = 3.15 + (bot.i % 5) * 0.48;
+    var u = (time * (bot.i % 2 ? 1 : 0.94) + bot.i * 0.37) % period;
+    var close = 0;
+    var w0 = period - 0.26;
+    if (bot.phase === 'needs') {
+      var nu = (time + bot.i * 0.6) % 6.2;
+      if (nu > 5.85) close = Math.sin(clamp((nu - 5.85) / 0.35, 0, 1) * Math.PI);
+      else close = 0;
+    } else if (u > w0) {
+      close = Math.sin(clamp((u - w0) / 0.26, 0, 1) * Math.PI);
+    }
+    if (bot.phase !== 'needs' && bot.i % 3 === 0) {
+      var w1 = period - 0.58;
+      if (u > w1 && u < w1 + 0.16) close = Math.max(close, Math.sin((u - w1) / 0.16 * Math.PI));
+    }
+    var open = 1 - 0.92 * close;
+    if (bot.reactKind < 0 && bot.react > 0) open *= 0.55;
+    if (bot.phase === 'needs') open = Math.min(1.2, open * 1.08);
+    return open;
+  }
+
+  function expression(bot) {
+    if (bot.react > 0 && bot.reactKind > 0) return 1;
+    if (bot.phase === 'done') return 1;
+    if (bot.phase === 'needs') return 2;
+    if (bot.phase === 'thinking') return 3;
+    return 0;
+  }
+
+  function pushPoint(x, y, size, r, g, b, a) {
+    if (a < 0.015 || pointCount >= MAX_PTS) {
+      if (pointCount >= MAX_PTS) truncated = true;
+      return;
+    }
+    var o = pointCount * 7;
+    pointData[o] = x;
+    pointData[o + 1] = y;
+    pointData[o + 2] = size;
+    pointData[o + 3] = r;
+    pointData[o + 4] = g;
+    pointData[o + 5] = b;
+    pointData[o + 6] = a;
+    pointCount++;
+  }
+
+  function litOf(progress, i, n) {
+    var span = 1 / n;
+    var t = (progress - i * span) / (span * 1.2);
+    return clamp(0.12 + 0.88 * smoothstep(0, 1, t), 0, 1);
+  }
+
+  function buildScene() {
+    var time = tDraw;
+    pointCount = 0;
+    haloCount = 0;
+    faceCount = 0;
+    truncated = false;
+    var dustLimit = mode === 'orb' ? 16 : mode === 'pop' ? 36 : DUST_N;
+    for (var d = 0; d < dustLimit; d++) {
+      var spec = dust[d];
+      var tw = 0.65 + 0.35 * Math.sin(time * 0.8 + spec.ph);
+      pushPoint(spec.x * cssW, spec.y * cssH, spec.r, 0.75, 0.86, 1, spec.a * tw);
+    }
+    for (var p = 0; p < bursts.length; p++) {
+      var q = bursts[p];
+      if (q.life <= 0) continue;
+      var ba = clamp(q.life / q.max, 0, 1);
+      pushPoint(q.x, q.y, 1.4 + 3.2 * ba, q.r, q.g, q.b, ba * 0.85);
+    }
+    if (mode === 'orb' && asker) {
+      var R = Math.min(cssW, cssH) * 0.44;
+      var pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 3.3));
+      for (var k = 0; k < 32; k++) {
+        var ang = (k / 32) * Math.PI * 2 + time * 0.35;
+        pushPoint(cssW * 0.5 + Math.cos(ang) * R, cssH * 0.5 + Math.sin(ang) * R, 2.4 + pulse * 1.6, 1, 0.74, 0.32, 0.25 + pulse * 0.7);
+      }
+    }
+    for (var i = 0; i < bots.length; i++) {
+      var bot = bots[i];
+      var col = bot.color;
+      var drawX = bot.drawX;
+      var drawY = bot.drawY;
+      for (var t = 0; t < TRAIL; t++) {
+        var idx = (bot.trailI - 1 - t + TRAIL * 2) % TRAIL;
+        var fade = 1 - t / TRAIL;
+        pushPoint(bot.trailX[idx], bot.trailY[idx], bot.core * 0.34 * (0.35 + fade), col[0], col[1], col[2], fade * fade * 0.28);
+      }
+      if (mode !== 'orb') {
+        var nodes = bot.nodeOff;
+        var nn = nodes.length;
+        for (var n = 0; n < nn; n++) {
+          var node = nodes[n];
+          var nx = bot.constX + node.x;
+          var ny = bot.constY + node.y;
+          var lit = litOf(bot.progress, n, nn);
+          var scale = bot.core / 16;
+          pushPoint(nx, ny, (5.5 + 16.0 * lit) * scale, col[0], col[1], col[2], 0.16 + 0.7 * lit);
+          pushPoint(nx, ny, 1.8 + lit * 2.4, 1, 1, 1, 0.25 + 0.7 * lit);
+          if (lit > 0.22 && n % 2 === 0) drawRibbon(drawX, drawY, nx, ny, col, lit, (n % 4 === 0 ? 1 : -1) * (0.7 + (n % 3) * 0.35), bot);
+        }
+        var cloud = bot.cloud || [];
+        var cloudN = bots.length >= 30 ? 6 : bots.length >= 10 ? 10 : cloud.length;
+        for (var c = 0; c < cloudN && c < cloud.length; c++) {
+          var mote = cloud[c];
+          var twc = 0.55 + 0.45 * Math.sin(time * 2.2 + c * 1.7 + bot.i);
+          var ca = (0.08 + 0.55 * bot.progress) * twc;
+          pushPoint(bot.constX + mote.x, bot.constY + mote.y, (1.3 + mote.s * 2.4) * scale, col[0], col[1], col[2], ca);
+        }
+      }
+      var breathe = 1 + 0.04 * Math.sin(time * 1.4 + bot.i);
+      if (bot.phase === 'needs') breathe *= 1 + 0.05 * Math.sin(time * 3.2);
+      if (bot.phase === 'done') breathe *= 1 + 0.08 * Math.sin((time - bot.phaseT) * 7) * Math.exp(-(time - bot.phaseT));
+      var haloA = (0.32 + 0.06 * Math.sin(time * 1.2 + bot.i)) * (bot.phase === 'needs' ? 1.2 : 1);
+      var outer = bot.core * (bot.core > 14 ? 5.1 : 3.6) * breathe;
+      var inner = bot.core * 2.05 * breathe;
+      writeHalo(drawX, drawY, outer, col[0], col[1], col[2], haloA);
+      var mid = mixWhite(col, 0.35);
+      writeHalo(drawX, drawY, inner, mid[0], mid[1], mid[2], 0.42);
+      writeFace(bot, drawX, drawY, bot.core * breathe);
+    }
+  }
+
+  function drawRibbon(x0, y0, x1, y1, col, alphaScale, bowSign, bot) {
+    var time = tDraw;
+    var dx = x1 - x0;
+    var dy = y1 - y0;
+    var len = Math.hypot(dx, dy);
+    if (len < 6) return;
+    var nx = -dy / len;
+    var ny = dx / len;
+    var bow = len * 0.26 * bowSign;
+    var cx = (x0 + x1) * 0.5 + nx * bow;
+    var cy = (y0 + y1) * 0.5 + ny * bow;
+    var samples = bots.length >= 30 ? 8 : bots.length >= 10 ? 12 : Math.max(16, Math.min(36, Math.round(len / 7)));
+    var sizeK = 0.85 + bot.core / 22;
+    var layers = bots.length >= 30 ? 1 : 2;
+    for (var i = 0; i < samples; i++) {
+      var u = i / (samples - 1);
+      var o = 1 - u;
+      var x = o * o * x0 + 2 * o * u * cx + u * u * x1;
+      var y = o * o * y0 + 2 * o * u * cy + u * u * y1;
+      var fade = Math.sin(u * Math.PI);
+      var tw = 0.55 + 0.45 * Math.sin(time * 2.6 + i * 1.3 + bowSign * 2.0);
+      var j = Math.sin(i * 1.9 + time * 0.8) * fade * (1.1 + bot.core * 0.06);
+      x += nx * j;
+      y += ny * j;
+      var size = (2.4 + 8.5 * fade) * sizeK * (0.75 + 0.35 * tw);
+      var alpha = alphaScale * fade * (0.28 + 0.72 * tw) * 0.5;
+      pushPoint(x, y, size, col[0], col[1], col[2], alpha);
+      if (layers > 1) pushPoint(x, y, size * 2.5, col[0], col[1], col[2], alpha * 0.32);
+    }
+    var bu = frac(time * 0.16 + (bowSign > 0 ? 0.15 : 0.55));
+    var bo = 1 - bu;
+    var bx = bo * bo * x0 + 2 * bo * bu * cx + bu * bu * x1;
+    var by = bo * bo * y0 + 2 * bo * bu * cy + bu * bu * y1;
+    pushPoint(bx, by, (2.2 + bot.core * 0.12) * sizeK, col[0], col[1], col[2], alphaScale * 0.95);
+  }
+
+  function writeHalo(cx, cy, radius, r, g, b, a) {
+    if (haloCount + 6 > MAX_HALO || a < 0.01) return;
+    var corners = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+    for (var i = 0; i < 6; i++) {
+      var o = haloCount * 9;
+      haloData[o] = cx;
+      haloData[o + 1] = cy;
+      haloData[o + 2] = corners[i * 2];
+      haloData[o + 3] = corners[i * 2 + 1];
+      haloData[o + 4] = radius;
+      haloData[o + 5] = r;
+      haloData[o + 6] = g;
+      haloData[o + 7] = b;
+      haloData[o + 8] = a;
+      haloCount++;
+    }
+  }
+
+  function writeFace(bot, cx, cy, radius) {
+    if (faceCount + 6 > MAX_FACE) return;
+    var corners = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+    var open = eyeOpen(bot);
+    var expr = expression(bot);
+    for (var i = 0; i < 6; i++) {
+      var o = faceCount * 12;
+      faceData[o] = cx;
+      faceData[o + 1] = cy;
+      faceData[o + 2] = corners[i * 2];
+      faceData[o + 3] = corners[i * 2 + 1];
+      faceData[o + 4] = radius;
+      faceData[o + 5] = bot.color[0];
+      faceData[o + 6] = bot.color[1];
+      faceData[o + 7] = bot.color[2];
+      faceData[o + 8] = open;
+      faceData[o + 9] = bot.lookX;
+      faceData[o + 10] = bot.lookY;
+      faceData[o + 11] = expr;
+      faceCount++;
+    }
+  }
+
+  var prog = {};
+  var buf = {};
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+  function link(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  var BG_VS = 'attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }';
+  var BG_FS = [
+    'precision mediump float;',
+    'uniform vec2 u_res;',
+    'void main(){',
+    '  vec2 uv = gl_FragCoord.xy / u_res;',
+    '  vec2 p = uv - vec2(0.5, 0.46);',
+    '  p.x *= u_res.x / max(1.0, u_res.y);',
+    '  float v = length(p);',
+    '  vec3 mid = vec3(0.035, 0.055, 0.105);',
+    '  vec3 deep = vec3(0.008, 0.012, 0.028);',
+    '  vec3 col = mix(mid, deep, smoothstep(0.05, 0.95, v));',
+    '  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);',
+    '  col += (n - 0.5) * 0.012;',
+    '  col *= smoothstep(1.25, 0.28, v);',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  var PT_VS = [
+    'precision highp float;',
+    'attribute vec2 a_pos;',
+    'attribute float a_size;',
+    'attribute vec4 a_color;',
+    'uniform vec2 u_res;',
+    'uniform float u_dpr;',
+    'varying vec4 v_color;',
+    'void main(){',
+    '  vec2 clip = vec2(a_pos.x / u_res.x * 2.0 - 1.0, 1.0 - a_pos.y / u_res.y * 2.0);',
+    '  gl_Position = vec4(clip, 0.0, 1.0);',
+    '  gl_PointSize = max(1.0, a_size * u_dpr);',
+    '  v_color = a_color;',
+    '}'
+  ].join('\n');
+  var PT_FS = [
+    'precision mediump float;',
+    'varying vec4 v_color;',
+    'void main(){',
+    '  vec2 p = gl_PointCoord * 2.0 - 1.0;',
+    '  float d2 = dot(p, p);',
+    '  if (d2 > 1.0) discard;',
+    '  float a = exp(-d2 * 2.5) * v_color.a;',
+    '  gl_FragColor = vec4(v_color.rgb * a, 1.0);',
+    '}'
+  ].join('\n');
+
+  var HALO_VS = [
+    'precision highp float;',
+    'attribute vec2 a_center;',
+    'attribute vec2 a_corner;',
+    'attribute float a_size;',
+    'attribute vec4 a_color;',
+    'uniform vec2 u_res;',
+    'varying vec2 v_uv;',
+    'varying vec4 v_color;',
+    'void main(){',
+    '  vec2 p = a_center + vec2(a_corner.x, -a_corner.y) * a_size;',
+    '  vec2 clip = vec2(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0);',
+    '  gl_Position = vec4(clip, 0.0, 1.0);',
+    '  v_uv = a_corner;',
+    '  v_color = a_color;',
+    '}'
+  ].join('\n');
+  var HALO_FS = [
+    'precision mediump float;',
+    'varying vec2 v_uv;',
+    'varying vec4 v_color;',
+    'void main(){',
+    '  float d2 = dot(v_uv, v_uv);',
+    '  if (d2 > 1.0) discard;',
+    '  float a = exp(-d2 * 2.6) * smoothstep(1.0, 0.55, d2) * v_color.a;',
+    '  gl_FragColor = vec4(v_color.rgb * a, 1.0);',
+    '}'
+  ].join('\n');
+
+  var FACE_VS = [
+    'precision highp float;',
+    'attribute vec2 a_center;',
+    'attribute vec2 a_corner;',
+    'attribute float a_size;',
+    'attribute vec3 a_color;',
+    'attribute float a_blink;',
+    'attribute vec2 a_look;',
+    'attribute float a_expr;',
+    'uniform vec2 u_res;',
+    'varying vec2 v_uv;',
+    'varying vec3 v_color;',
+    'varying float v_blink;',
+    'varying vec2 v_look;',
+    'varying float v_expr;',
+    'void main(){',
+    '  vec2 p = a_center + vec2(a_corner.x, -a_corner.y) * a_size;',
+    '  vec2 clip = vec2(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0);',
+    '  gl_Position = vec4(clip, 0.0, 1.0);',
+    '  v_uv = a_corner;',
+    '  v_color = a_color;',
+    '  v_blink = a_blink;',
+    '  v_look = a_look;',
+    '  v_expr = a_expr;',
+    '}'
+  ].join('\n');
+  var FACE_FS = [
+    'precision mediump float;',
+    'varying vec2 v_uv;',
+    'varying vec3 v_color;',
+    'varying float v_blink;',
+    'varying vec2 v_look;',
+    'varying float v_expr;',
+    'void main(){',
+    '  vec2 uv = v_uv;',
+    '  float r = length(uv);',
+    '  if (r > 1.02) discard;',
+    '  float edge = smoothstep(1.02, 0.52, r);',
+    '  float shade = mix(0.7, 1.0, smoothstep(0.92, 0.0, r));',
+    '  float hot = exp(-r * r * 9.5);',
+    '  vec3 col = v_color * shade + vec3(1.0) * hot * 0.58;',
+    '  vec2 spec = uv - vec2(-0.32, 0.38);',
+    '  col += vec3(1.0) * exp(-dot(spec, spec) * 14.0) * 0.42;',
+    '  float ring = exp(-pow((r - 0.84) * 11.0, 2.0));',
+    '  col += mix(v_color, vec3(1.0), 0.55) * ring * 0.28;',
+    '  float open = clamp(v_blink, 0.14, 1.0);',
+    '  float alert = step(1.5, v_expr) * (1.0 - step(2.5, v_expr));',
+    '  float happy = step(0.5, v_expr) * (1.0 - step(1.5, v_expr));',
+    '  float think = step(2.5, v_expr);',
+    '  float spread = 0.30;',
+    '  float yEye = 0.16 + think * 0.07 + happy * 0.03;',
+    '  float squish = mix(1.2, 0.92, alert);',
+    '  vec2 el = uv - vec2(-spread, yEye) - v_look * 0.85;',
+    '  vec2 er = uv - vec2(spread, yEye) - v_look * 0.85;',
+    '  el.y /= open;',
+    '  er.y /= open;',
+    '  float eL = exp(-dot(el * vec2(squish, 1.45), el * vec2(squish, 1.45)) * 46.0);',
+    '  float eR = exp(-dot(er * vec2(squish, 1.45), er * vec2(squish, 1.45)) * 46.0);',
+    '  vec3 ink = vec3(0.035, 0.016, 0.03);',
+    '  col = mix(col, ink, clamp(eL, 0.0, 0.9));',
+    '  col = mix(col, ink, clamp(eR, 0.0, 0.9));',
+    '  float catch = exp(-dot(el - vec2(-0.18, 0.22), el - vec2(-0.18, 0.22)) * 36.0) * eL;',
+    '  catch += exp(-dot(er - vec2(-0.18, 0.22), er - vec2(-0.18, 0.22)) * 36.0) * eR;',
+    '  col += vec3(1.0) * catch * 1.15;',
+    '  if (happy > 0.5) {',
+    '    float curve = uv.y + 0.24 - uv.x * uv.x * 0.62;',
+    '    float smile = exp(-curve * curve * 420.0) * smoothstep(0.26, 0.04, abs(uv.x));',
+    '    col += vec3(1.0) * smile * 0.5;',
+    '  }',
+    '  gl_FragColor = vec4(col, edge);',
+    '}'
+  ].join('\n');
+
+  function initGL() {
+    gl = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: false,
+      powerPreference: 'high-performance',
+      failIfMajorPerformanceCaveat: false
+    });
+    if (!gl) throw new Error('WebGL unavailable');
+    var range = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+    maxPoint = range ? range[1] : 64;
+    var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    rendererName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : String(gl.getParameter(gl.RENDERER));
+    prog.bg = link(BG_VS, BG_FS);
+    prog.pt = link(PT_VS, PT_FS);
+    prog.halo = link(HALO_VS, HALO_FS);
+    prog.face = link(FACE_VS, FACE_FS);
+    prog.bgRes = gl.getUniformLocation(prog.bg, 'u_res');
+    prog.ptRes = gl.getUniformLocation(prog.pt, 'u_res');
+    prog.ptDpr = gl.getUniformLocation(prog.pt, 'u_dpr');
+    prog.haloRes = gl.getUniformLocation(prog.halo, 'u_res');
+    prog.faceRes = gl.getUniformLocation(prog.face, 'u_res');
+    buf.bg = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.bg);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    buf.pt = gl.createBuffer();
+    buf.halo = gl.createBuffer();
+    buf.face = gl.createBuffer();
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+  }
+
+  function bindInterleaved(program, buffer, names, sizes, count, modeDraw) {
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    var stride = 0;
+    for (var s = 0; s < sizes.length; s++) stride += sizes[s];
+    stride *= 4;
+    var offset = 0;
+    for (var i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+    for (var n = 0; n < names.length; n++) {
+      var loc = gl.getAttribLocation(program, names[n]);
+      if (loc >= 0) {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, sizes[n], gl.FLOAT, false, stride, offset);
+      }
+      offset += sizes[n] * 4;
+    }
+    gl.drawArrays(modeDraw, 0, count);
+  }
+
+  function render() {
+    if (!gl || cssW < 2) return;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.BLEND);
+    gl.useProgram(prog.bg);
+    gl.uniform2f(prog.bgRes, canvas.width, canvas.height);
+    bindInterleaved(prog.bg, buf.bg, ['a_pos'], [2], 3, gl.TRIANGLES);
+
+    buildScene();
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    if (pointCount > 0) {
+      var pSub = pointData.subarray(0, pointCount * 7);
+      var pointPx = 0;
+      for (var i = 0; i < pointCount; i++) {
+        var sz = pointData[i * 7 + 2] * curDpr;
+        if (sz > pointPx) pointPx = sz;
+      }
+      if (pointPx > maxPoint) {
+        for (var j = 0; j < pointCount; j++) {
+          var o = j * 7 + 2;
+          pointData[o] = Math.min(pointData[o], (maxPoint - 1) / curDpr);
+        }
+        pSub = pointData.subarray(0, pointCount * 7);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf.pt);
+      gl.bufferData(gl.ARRAY_BUFFER, pSub, gl.DYNAMIC_DRAW);
+      gl.useProgram(prog.pt);
+      gl.uniform2f(prog.ptRes, cssW, cssH);
+      gl.uniform1f(prog.ptDpr, curDpr);
+      bindInterleaved(prog.pt, buf.pt, ['a_pos', 'a_size', 'a_color'], [2, 1, 4], pointCount, gl.POINTS);
+    }
+    if (haloCount > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf.halo);
+      gl.bufferData(gl.ARRAY_BUFFER, haloData.subarray(0, haloCount * 9), gl.DYNAMIC_DRAW);
+      gl.useProgram(prog.halo);
+      gl.uniform2f(prog.haloRes, cssW, cssH);
+      bindInterleaved(prog.halo, buf.halo, ['a_center', 'a_corner', 'a_size', 'a_color'], [2, 2, 1, 4], haloCount, gl.TRIANGLES);
+    }
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    if (faceCount > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf.face);
+      gl.bufferData(gl.ARRAY_BUFFER, faceData.subarray(0, faceCount * 12), gl.DYNAMIC_DRAW);
+      gl.useProgram(prog.face);
+      gl.uniform2f(prog.faceRes, cssW, cssH);
+      bindInterleaved(prog.face, buf.face, ['a_center', 'a_corner', 'a_size', 'a_color', 'a_blink', 'a_look', 'a_expr'], [2, 2, 1, 3, 1, 2, 1], faceCount, gl.TRIANGLES);
+    }
+  }
+
+  function noteFrame(now, dt, work) {
+    framesSeen++;
+    if (framesSeen < 3 || dt <= 0) return;
+    frameDt[frameI] = dt;
+    frameWork[frameI] = work;
+    frameAt[frameI] = now;
+    frameI = (frameI + 1) % FRAME_CAP;
+    if (frameCount < FRAME_CAP) frameCount++;
+  }
+
+  function collect(now) {
+    var horizon = now - 1500;
+    var n = 0;
+    var sum = 0;
+    var worst = 0;
+    var workSum = 0;
+    var workWorst = 0;
+    for (var k = 0; k < frameCount; k++) {
+      var i = (frameI - 1 - k + FRAME_CAP) % FRAME_CAP;
+      if (frameAt[i] < horizon) break;
+      var dt = frameDt[i];
+      scratchDt[n] = dt;
+      scratchWork[n] = frameWork[i];
+      sum += dt;
+      workSum += frameWork[i];
+      if (dt > worst) worst = dt;
+      if (frameWork[i] > workWorst) workWorst = frameWork[i];
+      n++;
+    }
+    if (n < 6) return null;
+    scratchDt.subarray(0, n).sort();
+    scratchWork.subarray(0, n).sort();
+    var idx = Math.min(n - 1, Math.ceil(n * 0.95) - 1);
+    var avg = sum / n;
+    sampleObj.fps = 1000 / avg;
+    sampleObj.avg = avg;
+    sampleObj.p95 = scratchDt[idx];
+    sampleObj.worst = worst;
+    sampleObj.workAvg = workSum / n;
+    sampleObj.workP95 = scratchWork[idx];
+    sampleObj.workWorst = workWorst;
+    sampleObj.samples = n;
+    return sampleObj;
+  }
+
+  function fmtDpr(d) {
+    return String(Math.round(d * 100) / 100);
+  }
+
+  function updatePerf(sample) {
+    if (!sample) return;
+    lastSample = sample;
+    var nowMs = performance.now();
+    if (nowMs - perfShown < 120) return;
+    perfShown = nowMs;
+    pfFps.textContent = String(Math.round(sample.fps));
+    pfMs.textContent = sample.avg.toFixed(1) + ' avg · ' + sample.p95.toFixed(1) + ' p95 · ' + sample.worst.toFixed(1) + ' worst ms';
+    var capNote = (curDpr + 0.02 < deviceDpr) ? (' · cap ' + fmtDpr(curDpr)) : '';
+    pfRes.textContent = canvas.width + '×' + canvas.height + ' · dpr ' + fmtDpr(deviceDpr) + capNote;
+  }
+
+  function metrics() {
+    var sample = lastSample || {};
+    return {
+      fps: sample.fps || 0,
+      avgMs: sample.avg || 0,
+      p95Ms: sample.p95 || 0,
+      worstMs: sample.worst || 0,
+      workAvgMs: sample.workAvg || 0,
+      workP95Ms: sample.workP95 || 0,
+      workWorstMs: sample.workWorst || 0,
+      samples: sample.samples || 0,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      cssWidth: cssW,
+      cssHeight: cssH,
+      dpr: curDpr,
+      deviceDpr: deviceDpr,
+      dprCapped: curDpr + 0.02 < deviceDpr,
+      mode: mode,
+      count: bots.length,
+      asking: asker ? asker.name : null,
+      running: running,
+      renderer: rendererName,
+      maxPointSize: maxPoint,
+      truncated: truncated
+    };
+  }
+
+  function frame(now) {
+    if (document.hidden) {
+      raf = 0;
+      running = false;
+      return;
+    }
+    var raw = lastT ? (now - lastT) : 16.7;
+    lastT = now;
+    var dt = Math.min(0.05, Math.max(0.001, raw / 1000));
+    var t0 = performance.now();
+    step(dt);
+    render();
+    var work = performance.now() - t0;
+    noteFrame(now, raw, work);
+    updatePerf(collect(now));
+    running = true;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (raf || document.hidden) return;
+    lastT = performance.now();
+    framesSeen = 0;
+    frameCount = 0;
+    frameI = 0;
+    running = true;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function applyModeClass(next) {
+    mode = next;
+    document.body.classList.remove('mode-full', 'mode-pop', 'mode-orb');
+    document.body.classList.add('mode-' + next);
+    stage.classList.remove('full', 'pop', 'orb');
+    stage.classList.add(next);
+    var buttons = dock.querySelectorAll('[data-mode]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-mode') === next ? 'true' : 'false');
+    }
+  }
+
+  function applyPerf() {
+    var show = perfForce === null ? mode === 'full' : perfForce;
+    perf.classList.toggle('is-on', show);
+  }
+
+  function targetSize() {
+    if (mode === 'pop') return [Math.min(360, window.innerWidth), Math.min(203, window.innerHeight)];
+    if (mode === 'orb') return [Math.min(120, window.innerWidth), Math.min(120, window.innerHeight)];
+    return [window.innerWidth, window.innerHeight];
+  }
+
+  function centerTransform() {
+    var size = targetSize();
+    var tx = (window.innerWidth - size[0]) / 2;
+    var ty = (window.innerHeight - size[1]) / 2;
+    if (Math.abs(tx) < 0.5 && Math.abs(ty) < 0.5) return 'none';
+    return 'translate(' + tx + 'px,' + ty + 'px)';
+  }
+
+  function placeStage(fromRect) {
+    var size = targetSize();
+    var finalT = centerTransform();
+    stage.style.transformOrigin = '0 0';
+    var animate = fromRect && fromRect.width > 2 && !motionQuery.matches;
+    if (!animate) {
+      stage.style.transition = 'none';
+      stage.style.transform = finalT;
+      placeChrome(false);
+      return;
+    }
+    var sx = size[0] ? fromRect.width / size[0] : 1;
+    var sy = size[1] ? fromRect.height / size[1] : 1;
+    stage.style.transition = 'none';
+    stage.style.transform = 'translate(' + fromRect.left + 'px,' + fromRect.top + 'px) scale(' + sx + ',' + sy + ')';
+    requestAnimationFrame(function () {
+      stage.style.transition = 'transform 340ms ease';
+      stage.style.transform = finalT;
+      placeChrome(true);
+    });
+  }
+
+  function setMode(next) {
+    if (next !== 'full' && next !== 'pop' && next !== 'orb') return;
+    var changed = next !== mode;
+    var fromRect = changed ? stage.getBoundingClientRect() : null;
+    applyModeClass(next);
+    if (changed) perfForce = null;
+    placeStage(fromRect);
+    if (changed) syncStrip();
+    syncSize();
+    applyPerf();
+  }
+
+  function placeChrome(animate) {
+    var size = targetSize();
+    var x = (window.innerWidth - size[0]) / 2;
+    var y = (window.innerHeight - size[1]) / 2;
+    var ease = animate ? 'transform 340ms ease' : 'none';
+    strip.style.transition = ease;
+    card.style.transition = ease;
+    if (needBadge) needBadge.style.transition = ease;
+    var stripX = x + (mode === 'orb' ? 6 : 8);
+    var stripY = y + (mode === 'orb' ? 10 : 8);
+    strip.style.transform = 'translate(' + stripX + 'px,' + stripY + 'px)';
+    var cw = card.offsetWidth || (mode === 'orb' ? 108 : 210);
+    var ch = card.offsetHeight || 52;
+    card.style.transform = 'translate(' + Math.max(4, x + size[0] - cw - 8) + 'px,' + Math.max(4, y + size[1] - ch - 8) + 'px)';
+    if (needBadge) needBadge.style.transform = 'translate(' + (x + size[0] - 24) + 'px,' + (y + 8) + 'px)';
+  }
+
+  function setCount(n) {
+    n = n === 10 ? 10 : n === 30 ? 30 : 3;
+    makeBots(n);
+    var buttons = dock.querySelectorAll('[data-count]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', Number(buttons[i].getAttribute('data-count')) === n ? 'true' : 'false');
+    }
+    syncStrip();
+    syncCard();
+    layout(true);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      running = false;
+    } else {
+      start();
+    }
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat) return;
+    if (e.key === '1') { setMode('full'); e.preventDefault(); }
+    else if (e.key === '2') { setMode('pop'); e.preventDefault(); }
+    else if (e.key === '3') { setMode('orb'); e.preventDefault(); }
+    else if ((e.key === 'y' || e.key === 'Y') && asker) { answer(true); e.preventDefault(); }
+    else if ((e.key === 'n' || e.key === 'N') && asker) { answer(false); e.preventDefault(); }
+    else if (e.key === 'f' || e.key === 'F') {
+      perfForce = !perf.classList.contains('is-on');
+      applyPerf();
+      e.preventDefault();
+    }
+  });
+  dock.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.hasAttribute('data-mode')) setMode(btn.getAttribute('data-mode'));
+    if (btn.hasAttribute('data-count')) setCount(Number(btn.getAttribute('data-count')));
+  });
+  yesBtn.addEventListener('click', function () { answer(true); });
+  noBtn.addEventListener('click', function () { answer(false); });
+  window.addEventListener('resize', function () {
+    syncSize();
+    placeStage(null);
+    placeChrome(false);
+  });
+  if (window.ResizeObserver) new ResizeObserver(syncSize).observe(stage);
+
+  for (var di = 0; di < DUST_N; di++) {
+    dust.push({
+      x: Math.random(),
+      y: Math.random(),
+      v: 0.006 + Math.random() * 0.016,
+      r: 0.8 + Math.random() * 1.5,
+      a: 0.035 + Math.random() * 0.07,
+      ph: Math.random() * 6.28
+    });
+  }
+  for (var bi = 0; bi < BURST_N; bi++) bursts.push({ life: 0 });
+
+  try {
+    initGL();
+  } catch (err) {
+    failEl.style.display = 'flex';
+    failEl.textContent = 'This demo needs WebGL. ' + err.message;
+  }
+  makeBots(3);
+  setMode('full');
+  syncStrip();
+  syncCard();
+  placeChrome(false);
+  if (gl) start();
+
+  var params = new URLSearchParams(location.search);
+  if (params.get('count')) setCount(Number(params.get('count')));
+  if (params.get('mode')) setMode(params.get('mode'));
+
+  window.__lightBots = {
+    metrics: metrics,
+    setMode: setMode,
+    setCount: setCount,
+    answer: answer,
+    state: function () {
+      return {
+        mode: mode,
+        count: bots.length,
+        asking: asker ? asker.name : null,
+        running: running,
+        hidden: document.hidden,
+        bots: bots.map(function (b) {
+          return {
+            name: b.name,
+            project: b.project,
+            phase: b.phase,
+            progress: +b.progress.toFixed(3),
+            x: Math.round(b.x),
+            y: Math.round(b.y),
+            core: +b.core.toFixed(1)
+          };
+        })
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
