@@ -329,9 +329,10 @@
  * mote on the CPU. Here the ribbons, dust, and trails are one point-sprite
  * batch, the halos are one additive quad batch, and the faces are one
  * alpha-blended quad batch. Glow is an analytic gaussian, not a blur pass.
- * The backing store follows devicePixelRatio, capped at 1.5 and at 1.45
- * million pixels. The loop pauses while the tab is hidden. Reduced motion
- * keeps the bots still.
+ * The backing store follows devicePixelRatio, never above 1.5 and never
+ * below one backing pixel per CSS pixel. The pixel budget is 1440×900, so
+ * that window stays at 1:1 or sharper. The loop pauses while the tab is
+ * hidden. Reduced motion keeps the bots still and skips the Yes burst.
  *
  * Open this file from disk, or from the repo root:
  *   python3 -m http.server
@@ -379,7 +380,7 @@
   var time = 0;
   var cssW = 0, cssH = 0, curDpr = 1, deviceDpr = 1;
   var MAX_DPR = 1.5;
-  var PIXEL_BUDGET = 1024000;
+  var PIXEL_BUDGET = 1440 * 900;
   var calmMotion = false;
   var tDraw = 0;
   var perfForce = null;
@@ -600,8 +601,10 @@
     deviceDpr = window.devicePixelRatio || 1;
     var area = Math.max(1, w * h);
     var budgetDpr = Math.sqrt(PIXEL_BUDGET / area);
-    var cap = Math.min(MAX_DPR, budgetDpr);
-    return Math.min(deviceDpr, Math.max(0.5, cap));
+    var cap = Math.min(MAX_DPR, Math.max(budgetDpr, 1));
+    var used = Math.min(deviceDpr, cap);
+    if (deviceDpr >= 1 && used < 1) used = 1;
+    return used;
   }
 
   function syncSize() {
@@ -731,7 +734,7 @@
     bot.react = 0.85;
     bot.reactDur = 0.85;
     bot.reactKind = yes ? 1 : -1;
-    if (yes) addBurst(bot.x, bot.y, bot.color, 16);
+    if (yes && !motionQuery.matches) addBurst(bot.x, bot.y, bot.color, 16);
     askIn = 12 + Math.random() * 6;
     askCursor = (bot.i + 1) % bots.length;
     cardX = NaN;
@@ -1545,6 +1548,7 @@
     var changed = next !== mode;
     var fromRect = changed ? stage.getBoundingClientRect() : null;
     applyModeClass(next);
+    if (changed) perfForce = null;
     placeStage(fromRect);
     if (changed) syncStrip();
     syncSize();
