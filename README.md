@@ -40,7 +40,9 @@ The office is a viewer. It does not trade, post, or approve. Activity follows on
 
 The style picker switches the room. The scenes are Trading Floor, Cyberpunk, Steampunk, Starship Bridge (original science fiction, no franchise names or insignia), Treehouse, and Inside a Mechanical Brain, where the task moves along the gears and circuit traces as a signal. There are no flags, emblems, or religious symbols in any theme.
 
-The day is a JSON feed, schema `docking-desk.feed.v1`, served from `office/public/data/sample-day.json`. Set `VITE_FEED_URL` to a document with the same schema when a live routine is ready to publish one. The page only reads that feed.
+The day is a JSON feed, schema `docking-desk.feed.v1`, served from `office/public/data/sample-day.json`. The page adapts that file into `scene-events.v1` (one bot, a project, a state, an action, and a question when a person is needed) and plays it through a small engine that does not depend on React. Set `VITE_FEED_URL` to a document with the same v1 schema when a live routine is ready to publish one. The page only reads that feed. A later relay can push the same events, and the screen can send a reply back; that connection is not built yet. Yes/No lines in the sample drafts show as buttons. Answering one clears “Needs you” for this visit.
+
+Live mode follows the real Eastern clock and loops the sample day, so an always-on screen does not need the slider. The slider, play, and pause are still there. A link such as `#brain@17:40` still opens that scene at that time. With no time in the link, the page follows the clock. The scene scales to the window. Full screen is the F key (Esc leaves it). Pop out uses the browser’s document picture-in-picture window where that exists, and a plain resizable popup otherwise. Controls hide after a few quiet seconds while the clock is live, while a replay is playing, and in full screen or the pop-out.
 
 ![Trading floor at the premarket SPX plan](docs/scenes/trading-floor.png)
 
@@ -60,7 +62,9 @@ npm run dev
 
 Open [http://127.0.0.1:5173/Docking_Desk/](http://127.0.0.1:5173/Docking_Desk/). The dev server redirects `/` to that path. `npm run build` writes the static site to `office/dist/` with the same `/Docking_Desk/` base, which is what GitHub Pages serves. `npm run preview` hosts the build at [http://127.0.0.1:4173/Docking_Desk/](http://127.0.0.1:4173/Docking_Desk/).
 
-Space plays the day. The arrow keys nudge the clock. Keys 1 through 6 switch scenes. A hash such as `#brain@17:40` opens a scene at a time.
+Space plays the day. The arrow keys nudge the clock. Keys 1 through 6 switch scenes. F toggles full screen and Esc leaves it. Live follows the current time of day. A hash such as `#brain@17:40` opens a scene at a time; `#brain@live` follows the clock.
+
+`npm test` in `office/` checks the sample day against the engine.
 
 ## GitHub Pages
 

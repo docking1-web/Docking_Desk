@@ -29,6 +29,9 @@ jobs:
       - name: Install
         working-directory: office
         run: npm ci
+      - name: Test
+        working-directory: office
+        run: npm test
       - name: Build
         working-directory: office
         run: npm run build

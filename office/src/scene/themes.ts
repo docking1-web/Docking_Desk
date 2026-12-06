@@ -1,17 +1,18 @@
 import type { ComponentType } from "react";
-import type { Activity } from "../feed/types";
 import { Cyberpunk } from "./themes/Cyberpunk";
 import { MechanicalBrain } from "./themes/MechanicalBrain";
 import { Starship } from "./themes/Starship";
 import { Steampunk } from "./themes/Steampunk";
 import { Treehouse } from "./themes/Treehouse";
 import { WallStreet } from "./themes/WallStreet";
+import type { SceneProps } from "./present";
 
-export interface SceneProps {
-  activity: Activity;
-  title: string;
-  reduced: boolean;
-}
+export type { SceneProps } from "./present";
+
+/**
+ * Original rooms only. No political, ideological, or religious iconography.
+ * A feed can send text and ids, including a bot appearance id, and cannot send drawn art.
+ */
 
 export const THEMES = [
   {

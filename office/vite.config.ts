@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 function redirectRoot(): Plugin {
@@ -31,4 +31,8 @@ export default defineConfig({
   plugins: [react(), redirectRoot()],
   server: { host: "127.0.0.1", port: 5173 },
   preview: { host: "127.0.0.1", port: 4173 },
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+  },
 });
