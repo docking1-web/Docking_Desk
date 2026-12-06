@@ -1,7 +1,9 @@
-import type { Activity } from "../../feed/types";
-import { Agent, MiniScreen } from "../parts";
+import type { LevelCard } from "../../engine/types";
+import { Agent, MiniScreen, botLook } from "../parts";
+import type { SceneProps } from "../present";
 
-const BOARD = [
+/** Shown only before the feed has sent a levels card. Matches the original board. */
+const FALLBACK_BOARD: Array<[string, string]> = [
   ["LINE", "7357"],
   ["UP", "7393"],
   ["UP", "7406"],
@@ -9,8 +11,19 @@ const BOARD = [
   ["DOWN", "7312"],
 ];
 
-export function WallStreet({ activity }: { activity: Activity }) {
+function boardRows(levels?: LevelCard): Array<[string, string]> {
+  if (!levels) return FALLBACK_BOARD;
+  const rows: Array<[string, string]> = [["LINE", levels.line]];
+  for (const value of levels.up) rows.push(["UP", value]);
+  for (const value of levels.down) rows.push(["DOWN", value]);
+  return rows.slice(0, 5);
+}
+
+export function WallStreet({ activity, tag, levels, levelsTag, appearance }: SceneProps) {
   const awake = activity !== "sleeping";
+  const rows = boardRows(levels);
+  const header = levels ? `CASH BOARD · ${levelsTag || tag || "SPX"}` : "CASH BOARD · ^GSPC";
+  const look = botLook(appearance, { suit: "#d7c4a1", ink: "#2a2118" });
   return (
     <g>
       <rect width="1000" height="640" fill="#07140f" />
@@ -24,10 +37,10 @@ export function WallStreet({ activity }: { activity: Activity }) {
       <g opacity={awake ? 1 : 0.45}>
         <rect x="548" y="40" width="320" height="200" rx="8" fill="#06140e" stroke="#d6b25e" strokeOpacity="0.65" />
         <text x="568" y="68" fill="#d6b25e" fontSize="13" fontFamily="ui-monospace, monospace">
-          CASH BOARD · ^GSPC
+          {header}
         </text>
-        {BOARD.map(([label, value], i) => (
-          <g key={label + value}>
+        {rows.map(([label, value], i) => (
+          <g key={`${label}-${i}`}>
             <text x="572" y={100 + i * 26} fill="#93b3a0" fontSize="14" fontFamily="ui-monospace, monospace">
               {label}
             </text>
@@ -58,7 +71,7 @@ export function WallStreet({ activity }: { activity: Activity }) {
       <rect x="620" y="528" width="110" height="16" rx="3" fill="#1a1612" />
       <rect x="646" y="542" width="10" height="42" fill="#1a1612" />
       <rect x="690" y="542" width="10" height="42" fill="#1a1612" />
-      <Agent x={676} y={418} scale={1.32} activity={activity} suit="#d7c4a1" ink="#2a2118" />
+      <Agent x={676} y={418} scale={1.32} activity={activity} {...look} />
     </g>
   );
 }

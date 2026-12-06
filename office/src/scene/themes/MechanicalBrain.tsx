@@ -1,21 +1,16 @@
-import type { Activity } from "../../feed/types";
-import { Agent, Gear, Pulse, signalDur } from "../parts";
+import { Agent, Gear, Pulse, botLook, signalDur } from "../parts";
+import type { SceneProps } from "../present";
 
 /**
  * Cross-section of a machine: gears, pistons, and circuit synapses.
  * The current task rides the traces as a signal. No mystical imagery.
  */
-export function MechanicalBrain({
-  activity,
-  title,
-  reduced,
-}: {
-  activity: Activity;
-  title: string;
-  reduced: boolean;
-}) {
+export function MechanicalBrain({ activity, title, reduced, tag, levels, needsYou, appearance }: SceneProps) {
   const dur = signalDur(activity);
   const label = title.length > 32 ? `${title.slice(0, 31)}…` : title;
+  const intake = tag || "SPX";
+  const line = levels?.line || "BTC";
+  const look = botLook(appearance, { suit: "#3a4048", skin: "#d7d2cc", ink: "#1a1e24", headgear: "hood" });
   const buses = [
     { id: "bus-in", d: "M90 210 C 180 200, 250 250, 360 290" },
     { id: "bus-mid", d: "M120 300 C 210 310, 280 340, 390 360" },
@@ -43,10 +38,10 @@ export function MechanicalBrain({
         INTAKE
       </text>
       <text x="150" y="188" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
-        SPX
+        {intake}
       </text>
       <text x="150" y="278" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
-        BTC
+        {line}
       </text>
       {buses.map((bus) => (
         <g key={bus.id}>
@@ -84,10 +79,10 @@ export function MechanicalBrain({
         {activity === "sleeping" ? "quiet" : activity}
       </text>
       <text x="775" y="334" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
-        signal in motion
+        {needsYou ? "needs you" : "signal in motion"}
       </text>
       <rect x="120" y="548" width="760" height="12" rx="3" fill="#3a4048" />
-      <Agent x={500} y={470} scale={0.72} activity={activity} suit="#3a4048" skin="#d7d2cc" ink="#1a1e24" headgear="hood" />
+      <Agent x={500} y={470} scale={0.72} activity={activity} {...look} />
     </g>
   );
 }

@@ -1,5 +1,6 @@
 import type { Activity } from "../../feed/types";
-import { Agent, Gear, MiniScreen } from "../parts";
+import { Agent, Gear, MiniScreen, botLook } from "../parts";
+import type { SceneProps } from "../present";
 
 const NEEDLE: Record<Activity, number> = {
   sleeping: -55,
@@ -12,8 +13,10 @@ const NEEDLE: Record<Activity, number> = {
   grading: 42,
 };
 
-export function Steampunk({ activity }: { activity: Activity }) {
+export function Steampunk({ activity, tag, appearance }: SceneProps) {
   const angle = NEEDLE[activity];
+  const plotter = activity === "sleeping" ? "banked" : tag || "plotter";
+  const look = botLook(appearance, { suit: "#6b4426", ink: "#2a1c10", headgear: "goggles" });
   return (
     <g>
       <rect width="1000" height="640" fill="#1a120b" />
@@ -53,7 +56,7 @@ export function Steampunk({ activity }: { activity: Activity }) {
         </>
       ) : (
         <text x="400" y="325" textAnchor="middle" fill="#8a6236" fontSize="16" fontFamily="ui-monospace, monospace">
-          {activity === "sleeping" ? "banked" : "plotter"}
+          {plotter}
         </text>
       )}
       <MiniScreen x={540} y={430} w={150} h={90} activity={activity} frame="#3a2a1c" up="#e6c27a" down="#c45a3a" paper="#1a120b" />
@@ -61,7 +64,7 @@ export function Steampunk({ activity }: { activity: Activity }) {
         <circle key={i} className="steam" cx={230 + i * 28} cy={150} r={8 + i} fill="#f6edd9" opacity="0.35" />
       ))}
       <rect x="360" y="500" width="220" height="16" rx="3" fill="#5c3b22" />
-      <Agent x={400} y={392} scale={1.28} activity={activity} suit="#6b4426" ink="#2a1c10" headgear="goggles" />
+      <Agent x={400} y={392} scale={1.28} activity={activity} {...look} />
     </g>
   );
 }

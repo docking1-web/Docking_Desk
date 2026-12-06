@@ -1,4 +1,22 @@
+import type { BotAppearance, Headgear } from "../engine/types";
 import type { Activity } from "../feed/types";
+
+/**
+ * Theme costume, with an optional per-bot override.
+ * Only set fields replace the theme. An unknown avatar id is ignored here;
+ * themes can map that id onto art later.
+ */
+export function botLook(
+  appearance: BotAppearance | undefined,
+  theme: { suit: string; skin?: string; ink?: string; headgear?: Headgear },
+): { suit: string; skin?: string; ink?: string; headgear?: Headgear } {
+  return {
+    suit: appearance?.suit || theme.suit,
+    skin: appearance?.skin || theme.skin,
+    ink: appearance?.ink || theme.ink,
+    headgear: appearance?.headgear || theme.headgear,
+  };
+}
 
 export function signalDur(activity: Activity): string {
   switch (activity) {

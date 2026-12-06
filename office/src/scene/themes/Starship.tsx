@@ -1,5 +1,5 @@
-import type { Activity } from "../../feed/types";
-import { Agent, MiniScreen } from "../parts";
+import { Agent, MiniScreen, botLook } from "../parts";
+import type { SceneProps } from "../present";
 
 /**
  * Generic science-fiction bridge. No franchise names, insignia, or lettering.
@@ -11,9 +11,13 @@ const STARS = Array.from({ length: 56 }, (_, i) => ({
   delay: `${(i % 7) * 0.4}s`,
 }));
 
-export function Starship({ activity }: { activity: Activity }) {
+export function Starship({ activity, tag, needsYou, appearance }: SceneProps) {
   const alert = activity === "break-check" || activity === "scanning";
   const quiet = activity === "sleeping" || activity === "idle";
+  const status = needsYou ? "NEEDS YOU" : quiet ? "QUIET" : alert ? "WATCH" : "NOMINAL";
+  const statusLabel = tag ? `${status} · ${tag}` : status;
+  const light = needsYou || alert ? "#ffb020" : quiet ? "#35506a" : "#7dffa8";
+  const look = botLook(appearance, { suit: "#243e5c", skin: "#d5e6f2", ink: "#0c1624", headgear: "hood" });
   return (
     <g>
       <rect width="1000" height="640" fill="#05070f" />
@@ -54,11 +58,11 @@ export function Starship({ activity }: { activity: Activity }) {
       ))}
       <MiniScreen x={150} y={400} w={160} h={96} activity={activity} frame="#0c1628" up="#9fd7ff" down="#ffb020" paper="#05070f" />
       <MiniScreen x={690} y={400} w={160} h={96} activity={activity} frame="#0c1628" up="#9fd7ff" down="#ffb020" paper="#05070f" />
-      <circle cx="760" cy="522" r="8" fill={quiet ? "#35506a" : alert ? "#ffb020" : "#7dffa8"} />
+      <circle cx="760" cy="522" r="8" fill={light} />
       <text x="776" y="526" fill="#9fd7ff" fontSize="13" fontFamily="ui-monospace, monospace">
-        {quiet ? "QUIET" : alert ? "WATCH" : "NOMINAL"}
+        {statusLabel}
       </text>
-      <Agent x={500} y={455} scale={1.15} activity={activity} suit="#243e5c" skin="#d5e6f2" ink="#0c1624" headgear="hood" />
+      <Agent x={500} y={455} scale={1.15} activity={activity} {...look} />
     </g>
   );
 }
