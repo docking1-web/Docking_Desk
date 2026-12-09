@@ -43,7 +43,7 @@ function openFallback(theme: ThemeId) {
     return;
   }
   const url = `${import.meta.env.BASE_URL}?popout=1#${theme}@live`;
-  popup = window.open(url, "docking-desk-scene", "popup=yes,width=520,height=380,resizable=yes");
+  popup = window.open(url, "docking-desk-scene", "popup=yes,width=360,height=203,resizable=yes");
 }
 
 /**
@@ -58,7 +58,7 @@ export async function openScenePopout(engine: Engine, theme: ThemeId) {
         api.window.focus();
         return;
       }
-      const pip = await api.requestWindow({ width: 520, height: 380 });
+      const pip = await api.requestWindow({ width: 360, height: 203 });
       const host = prepare(pip.document);
       copyStyles(pip.document);
       engine.setFrameHost(pip);

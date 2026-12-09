@@ -34,13 +34,13 @@ export function MechanicalBrain({ activity, title, reduced, tag, levels, needsYo
           />
         );
       })}
-      <text x="120" y="160" fill="#8d939c" fontSize="13" fontFamily="ui-monospace, monospace">
+      <text x="36" y="78" fill="#8d939c" fontSize="13" fontFamily="ui-monospace, monospace">
         INTAKE
       </text>
-      <text x="150" y="188" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
+      <text x="36" y="98" fill="#5dffe1" fontSize="13" fontFamily="ui-monospace, monospace">
         {intake}
       </text>
-      <text x="150" y="278" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
+      <text x="36" y="118" fill="#5dffe1" fontSize="13" fontFamily="ui-monospace, monospace">
         {line}
       </text>
       {buses.map((bus) => (
@@ -71,14 +71,14 @@ export function MechanicalBrain({ activity, title, reduced, tag, levels, needsYo
           </g>
         </g>
       ))}
-      <rect x="760" y="250" width="170" height="120" rx="8" fill="#140c12" stroke="#5dffe1" strokeOpacity="0.7" />
-      <text x="775" y="276" fill="#8d939c" fontSize="12" fontFamily="ui-monospace, monospace">
+      <rect x="640" y="72" width="200" height="78" rx="8" fill="#140c12" stroke="#5dffe1" strokeOpacity="0.7" />
+      <text x="654" y="94" fill="#8d939c" fontSize="12" fontFamily="ui-monospace, monospace">
         DRAFT
       </text>
-      <text x="775" y="306" fill="#f3e6ea" fontSize="14" fontFamily="ui-monospace, monospace">
+      <text x="654" y="116" fill="#f3e6ea" fontSize="14" fontFamily="ui-monospace, monospace">
         {activity === "sleeping" ? "quiet" : activity}
       </text>
-      <text x="775" y="334" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
+      <text x="654" y="136" fill="#5dffe1" fontSize="12" fontFamily="ui-monospace, monospace">
         {needsYou ? "needs you" : "signal in motion"}
       </text>
       <rect x="120" y="548" width="760" height="12" rx="3" fill="#3a4048" />

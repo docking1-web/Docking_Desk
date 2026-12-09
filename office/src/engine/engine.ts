@@ -215,14 +215,15 @@ export function createEngine(options: EngineOptions = {}) {
       stopped = false;
       loop = () => {
         if (stopped) return;
+        if (document.hidden) return;
         if (clock.tickAt(performance.now())) emit();
         schedule();
       };
       schedule();
       const onVisible = () => {
-        if (document.visibilityState === "visible") {
-          if (clock.tickAt(performance.now())) emit();
-        }
+        if (document.visibilityState !== "visible" || stopped || !loop) return;
+        if (clock.tickAt(performance.now())) emit();
+        schedule();
       };
       document.addEventListener("visibilitychange", onVisible);
       return () => {

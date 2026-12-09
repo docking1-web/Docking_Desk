@@ -95,10 +95,14 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>) {
   return { active, toggle };
 }
 
-const CHROME = ".side, .scrub, .top, .pop-controls, .picker";
+const CHROME = ".dock, .scrub, .picker, .drawer";
 
-/** Hide controls after a few quiet seconds. Hovering or focusing a control keeps them up. */
-export function useChromeIdle(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+/**
+ * Hide the dock a few seconds after Play, or while the screen is live / small.
+ * A pointer resting on Play still counts as quiet once playback has started.
+ * The question bubble is not chrome, so it stays up.
+ */
+export function useChromeIdle(ref: RefObject<HTMLElement | null>, enabled: boolean, playing = false): boolean {
   const [idle, setIdle] = useState(false);
   useEffect(() => {
     const root = ref.current;
@@ -117,7 +121,8 @@ export function useChromeIdle(ref: RefObject<HTMLElement | null>, enabled: boole
     const arm = () => {
       view.clearTimeout(timer);
       timer = view.setTimeout(() => {
-        if (hovering || focusedInChrome()) arm();
+        const hold = !playing && (hovering || focusedInChrome());
+        if (hold) arm();
         else setIdle(true);
       }, 3200);
     };
@@ -142,6 +147,6 @@ export function useChromeIdle(ref: RefObject<HTMLElement | null>, enabled: boole
       view.removeEventListener("keydown", wake);
       view.removeEventListener("focusin", wake);
     };
-  }, [enabled, ref]);
+  }, [enabled, playing, ref]);
   return idle;
 }
