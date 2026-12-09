@@ -1,0 +1,250 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Engine, EngineSnapshot } from "../engine/engine";
+import { ACTIVITY_LABEL, type DeskDay } from "../feed/types";
+import { eventAt } from "../feed/time";
+import { SceneStage, type StageView } from "../scene/SceneStage";
+import { activityFromBot, presentWorld } from "../scene/present";
+import { THEMES, type ThemeId } from "../scene/themes";
+import { Scrubber } from "../ui/Scrubber";
+import { SidePanel } from "../ui/SidePanel";
+import { useChromeIdle, useFullscreen } from "./hooks";
+import { dockStartsHidden } from "./layout";
+import { openScenePopout } from "./openPopout";
+
+const VIEWS: Array<{ id: StageView; label: string }> = [
+  { id: "full", label: "Full" },
+  { id: "pop", label: "Pop-out" },
+  { id: "orb", label: "Orb" },
+];
+
+function initialView(popout: boolean): StageView {
+  if (popout) return "pop";
+  const value = new URLSearchParams(window.location.search).get("view");
+  if (value === "pop" || value === "orb" || value === "full") return value;
+  return "full";
+}
+
+export function StageFrame({
+  engine,
+  snap,
+  day,
+  error,
+  theme,
+  onTheme,
+  reduced,
+  popout,
+}: {
+  engine: Engine;
+  snap: EngineSnapshot;
+  day: DeskDay | null;
+  error: string | null;
+  theme: ThemeId;
+  onTheme: (theme: ThemeId) => void;
+  reduced: boolean;
+  popout: boolean;
+}) {
+  const rootRef = useRef<HTMLElement | null>(null);
+  const fullscreen = useFullscreen(rootRef);
+  const [view, setView] = useState<StageView>(() => initialView(popout));
+  const [details, setDetails] = useState(false);
+  const [orbSheet, setOrbSheet] = useState(false);
+  const scene = presentWorld(snap.world);
+  const current = day ? eventAt(day.events, snap.minute) : null;
+  const ask = scene ? snap.world.bots[scene.botId]?.ask : undefined;
+  const choices = ask?.choices ?? [];
+  const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
+  const hideChrome = snap.playing || snap.mode === "live" || view !== "full" || fullscreen.active || popout;
+  const quietDock = dockStartsHidden(view, popout);
+  const idle = useChromeIdle(rootRef, hideChrome && !details, snap.playing, quietDock);
+
+  const seek = useCallback((minute: number) => engine.seek(minute), [engine]);
+  useEffect(() => {
+    const root = rootRef.current;
+    const dock = root?.querySelector(".dock");
+    if (!root || !dock) return;
+    const apply = () => root.style.setProperty("--dock-h", `${Math.ceil(dock.getBoundingClientRect().height)}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, [day, view]);
+
+  const answer = useCallback(
+    (choiceId: string, label: string) => {
+      if (!scene) return;
+      engine.answer({ botId: scene.botId, choiceId, answer: label, source: "touch" });
+    },
+    [engine, scene],
+  );
+
+  useEffect(() => {
+    const viewWindow = rootRef.current?.ownerDocument.defaultView ?? window;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (event.key === "Escape") {
+        if (details) {
+          setDetails(false);
+          event.preventDefault();
+        }
+        return;
+      }
+      if (event.key === " " ) {
+        event.preventDefault();
+        engine.togglePlay();
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        seek(snap.minute + 5);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        seek(snap.minute - 5);
+      } else if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        fullscreen.toggle();
+      } else if (event.key >= "1" && event.key <= "6" && !event.metaKey && !event.altKey) {
+        const next = THEMES[Number(event.key) - 1];
+        if (next) onTheme(next.id);
+      } else if ((event.key === "y" || event.key === "Y") && choices.some((choice) => choice.id === "yes")) {
+        answer("yes", "Yes");
+      } else if ((event.key === "n" || event.key === "N") && choices.some((choice) => choice.id === "no")) {
+        answer("no", "No");
+      }
+    };
+    viewWindow.addEventListener("keydown", onKey);
+    return () => viewWindow.removeEventListener("keydown", onKey);
+  }, [answer, choices, details, engine, fullscreen.toggle, onTheme, seek, snap.minute]);
+
+  const className = [
+    "app",
+    `view-${view}`,
+    popout ? "popout" : "",
+    idle ? "chrome-idle" : "",
+    fullscreen.active ? "is-fullscreen" : "",
+    reduced ? "is-reduced" : "",
+    choices.length > 0 ? "has-ask" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <main ref={rootRef} className={className} data-theme={theme} data-mode={snap.mode} data-view={view} data-playing={snap.playing ? "true" : "false"}>
+      <div className="stage-well">
+        <div className="stage-slot">
+          {error && (
+            <p className="banner" role="alert">
+              {error}
+            </p>
+          )}
+          {!scene && !error && <p className="banner">Opening the sample day…</p>}
+          {scene && (
+            <SceneStage
+              theme={theme}
+              scene={scene}
+              reduced={reduced}
+              view={popout ? "pop" : view}
+              onOrbTap={view === "orb" && choices.length > 0 && !orbSheet ? () => setOrbSheet(true) : undefined}
+            />
+          )}
+          {view !== "orb" && choices.length > 0 && ask && (
+            <div className="ask-bubble" role="group" aria-label={ask.question}>
+              <p>{ask.question}</p>
+              {choices.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  className={choice.id === "yes" ? "ask-yes" : "ask-no"}
+                  onClick={() => answer(choice.id, choice.label)}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {view === "orb" && choices.length > 0 && ask && orbSheet && (
+            <div className="orb-sheet" role="group" aria-label={ask.question}>
+              <p>{ask.question}</p>
+              <div className="orb-sheet-actions">
+                {choices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    className={choice.id === "yes" ? "ask-yes" : "ask-no"}
+                    onClick={() => answer(choice.id, choice.label)}
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {view !== "orb" && (
+        <div className="strip" tabIndex={0} role="region" aria-label="Bots at work">
+          <div className="strip-scroll">
+            {bots.map((bot) => (
+              <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}`}>
+                <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
+                <span className="pill-name">{bot.name || bot.id}</span>
+                <span className="pill-meta">{ACTIVITY_LABEL[activityFromBot(bot)]}</span>
+                {bot.needsHuman && (bot.ask?.choices?.length ?? 0) > 0 && <span className="pill-need">Needs you</span>}
+              </span>
+            ))}
+          </div>
+          <button type="button" className="strip-open" onClick={() => setDetails(true)}>
+            Details
+          </button>
+        </div>
+      )}
+
+      <nav className={`dock${idle ? " is-idle" : ""}`} aria-label="Playback and view">
+        <div className="view-switch" role="group" aria-label="Scene size">
+          {VIEWS.map((item) => (
+            <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {!day && (
+          <button type="button" className="play" onClick={() => engine.togglePlay()}>
+            {snap.playing ? "Pause" : "Play"}
+          </button>
+        )}
+        {day && current && (
+          <Scrubber
+            minute={snap.minute}
+            playing={snap.playing}
+            live={snap.mode === "live"}
+            speed={snap.speed}
+            fullscreen={fullscreen.active}
+            events={day.events}
+            onMinute={seek}
+            onToggle={() => engine.togglePlay()}
+            onReplay={() => engine.replayFromStart()}
+            onSpeed={(speed) => engine.setSpeed(speed)}
+            onLive={() => engine.followLive()}
+            onFullscreen={fullscreen.toggle}
+            onPopout={() => {
+              setView("pop");
+              void openScenePopout(engine, theme);
+            }}
+          />
+        )}
+      </nav>
+
+      <div className={`drawer${details ? " is-open" : ""}`} role="dialog" aria-label="Desk details" inert={details ? undefined : true}>
+        <button type="button" className="drawer-close" onClick={() => setDetails(false)}>
+          Close
+        </button>
+        {day && current && (
+          <SidePanel event={current} events={day.events} onSeek={seek} onAnswer={answer} />
+        )}
+        <p className="legal drawer-legal">
+          General market commentary. Not financial advice. The office is a viewer: it does not trade, post, or send
+          messages.
+        </p>
+      </div>
+    </main>
+  );
+}

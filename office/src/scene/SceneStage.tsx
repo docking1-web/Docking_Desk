@@ -1,42 +1,92 @@
-import { memo } from "react";
-import { ACTIVITY_LABEL, type Activity } from "../feed/types";
-import { sceneFor, type ThemeId } from "./themes";
-import { THEMES } from "./themes";
+import { memo, useEffect, useRef, useState } from "react";
+import { ACTIVITY_LABEL } from "../feed/types";
+import { hideSvgLabels } from "../view/layout";
+import { useSceneBacking } from "../view/useBacking";
+import { OrbFace } from "./OrbFace";
+import type { SceneView } from "./present";
+import { DESK_SKIN } from "./skin";
+import { sceneFor, THEMES, type ThemeId } from "./themes";
+
+export type StageView = "full" | "pop" | "orb";
 
 export const SceneStage = memo(function SceneStage({
   theme,
-  activity,
-  needsYou,
-  title,
+  scene,
   reduced,
+  view,
+  onOrbTap,
 }: {
   theme: ThemeId;
-  activity: Activity;
-  needsYou: boolean;
-  title: string;
+  scene: SceneView;
   reduced: boolean;
+  view: StageView;
+  onOrbTap?: () => void;
 }) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(view !== "full");
+  useSceneBacking(stageRef);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const viewWindow = el.ownerDocument.defaultView ?? window;
+    const apply = () => setCompact(hideSvgLabels(el.clientWidth, el.clientHeight));
+    apply();
+    const observer = new viewWindow.ResizeObserver(apply);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const Scene = sceneFor(theme);
   const meta = THEMES.find((item) => item.id === theme);
   const name = meta?.name ?? "Office";
-  const tape = `${title}  ·  ${ACTIVITY_LABEL[activity]}  ·  draft only  ·  not financial advice`;
+  const { activity, title, needsYou, tag, levels, levelsTag, appearance } = scene;
+  const tape = [title, tag, ACTIVITY_LABEL[activity], DESK_SKIN.tapeNote].filter(Boolean).join("  ·  ");
   return (
-    <div className={`stage theme-${theme} act-${activity}${needsYou ? " needs-you" : ""}`}>
-      <svg viewBox="0 0 1000 640" role="img" aria-label={`${name}. The agent is ${ACTIVITY_LABEL[activity]}.`}>
-        <Scene activity={activity} title={title} reduced={reduced} />
-      </svg>
-      {theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
-      <div className="stage-caption">
-        <span className="dot" aria-hidden="true" />
-        <span>{ACTIVITY_LABEL[activity]}</span>
-        {needsYou && <span className="needs">Needs you</span>}
+    <div
+      ref={stageRef}
+      className={`stage theme-${theme} act-${activity}${needsYou ? " needs-you" : ""}${compact ? " stage-compact" : ""}`}
+      data-bot={scene.botId}
+    >
+      <div className="scene-raster">
+        {view === "orb" ? (
+          <OrbFace theme={theme} needsYou={needsYou} />
+        ) : (
+          <svg
+            className="scene-swap"
+            viewBox="0 0 1000 640"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label={`${name}. The agent is ${ACTIVITY_LABEL[activity]}.`}
+          >
+            <Scene
+              activity={activity}
+              title={title}
+              reduced={reduced}
+              tag={tag}
+              needsYou={needsYou}
+              levels={levels}
+              levelsTag={levelsTag}
+              appearance={appearance}
+            />
+          </svg>
+        )}
+        {view === "full" && theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
+        {compact && view !== "orb" && (
+          <p className="stage-summary">
+            {[tag, levels?.line, ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {view === "full" && (
+          <div className="tape" aria-hidden="true">
+            <div className="tape-track">
+              <span>{tape}</span>
+              <span>{tape}</span>
+            </div>
+          </div>
+        )}
       </div>
-      <div className="tape" aria-hidden="true">
-        <div className="tape-track">
-          <span>{tape}</span>
-          <span>{tape}</span>
-        </div>
-      </div>
+      {view === "orb" && onOrbTap && (
+        <button type="button" className="orb-hit" aria-label="Open the question" onClick={onOrbTap} />
+      )}
     </div>
   );
 });

@@ -1,0 +1,169 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { adaptDeskDay } from "../adapters/legacyFeedV1";
+import { createEngine, type Engine, type EngineSnapshot } from "../engine/engine";
+import { loadFeed } from "../feed/loadFeed";
+import { DAY_END, DAY_START } from "../feed/time";
+import type { DeskDay } from "../feed/types";
+import { readView } from "./hash";
+
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReduced(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+  return reduced;
+}
+
+export function useEngineSnapshot(engine: Engine): EngineSnapshot {
+  const [snap, setSnap] = useState(() => engine.getSnapshot());
+  useEffect(() => engine.subscribe(setSnap), [engine]);
+  return snap;
+}
+
+export function useDeskEngine(): { engine: Engine; snap: EngineSnapshot; day: DeskDay | null; error: string | null } {
+  const engineRef = useRef<Engine | null>(null);
+  if (!engineRef.current) {
+    const view = readView();
+    engineRef.current = createEngine({
+      mode: view.mode,
+      minute: view.minute,
+      timeZone: "America/New_York",
+      dayStart: DAY_START,
+      dayEnd: DAY_END,
+    });
+  }
+  const engine = engineRef.current;
+  const snap = useEngineSnapshot(engine);
+  const [day, setDay] = useState<DeskDay | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => engine.start(), [engine]);
+
+  useEffect(() => {
+    let cancel = false;
+    loadFeed()
+      .then((loaded) => {
+        if (cancel) return;
+        engine.load(adaptDeskDay(loaded), { replayDate: loaded.date, timeZone: loaded.timezone });
+        setDay(loaded);
+      })
+      .catch((reason: unknown) => {
+        if (!cancel) setError(reason instanceof Error ? reason.message : "Could not read the feed");
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [engine]);
+
+  return { engine, snap, day, error };
+}
+
+export function useFullscreen(ref: RefObject<HTMLElement | null>) {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const doc = ref.current?.ownerDocument ?? document;
+    const sync = () => setActive(doc.fullscreenElement === ref.current);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !doc.fullscreenElement) return;
+      void doc.exitFullscreen();
+    };
+    doc.addEventListener("fullscreenchange", sync);
+    doc.addEventListener("keydown", onKey);
+    return () => {
+      doc.removeEventListener("fullscreenchange", sync);
+      doc.removeEventListener("keydown", onKey);
+    };
+  }, [ref]);
+
+  const toggle = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const doc = el.ownerDocument;
+    if (doc.fullscreenElement) {
+      void doc.exitFullscreen();
+      return;
+    }
+    void el.requestFullscreen().catch(() => {
+      /* The browser can refuse without a user gesture. The button remains. */
+    });
+  }, [ref]);
+
+  return { active, toggle };
+}
+
+const CHROME = ".dock, .scrub, .picker, .drawer";
+
+/**
+ * Hide the dock a few seconds after Play, or while the screen is live / small.
+ * A pointer resting on Play still counts as quiet once playback has started.
+ * The question bubble is not chrome, so it stays up.
+ */
+export function useChromeIdle(
+  ref: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  playing = false,
+  startHidden = false,
+): boolean {
+  const [idle, setIdle] = useState(startHidden);
+  useEffect(() => {
+    const root = ref.current;
+    if (!enabled || !root) {
+      setIdle(false);
+      return;
+    }
+    const view = root.ownerDocument.defaultView ?? window;
+    const doc = root.ownerDocument;
+    let hovering = false;
+    let timer = 0;
+    const focusedInChrome = () => {
+      const active = doc.activeElement;
+      return active instanceof Element && active !== doc.body && Boolean(active.closest(CHROME));
+    };
+    const arm = () => {
+      view.clearTimeout(timer);
+      timer = view.setTimeout(() => {
+        const hold = !playing && (hovering || focusedInChrome());
+        if (hold) arm();
+        else setIdle(true);
+      }, 3200);
+    };
+    const wake = () => {
+      setIdle(false);
+      arm();
+    };
+    const onScene = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest(".ask-bubble, .orb-hit, .orb-sheet, .stage, .stage-slot"));
+    const over = (event: Event) => {
+      const target = event.target;
+      hovering = target instanceof Element && Boolean(target.closest(CHROME));
+      if (onScene(target) && !hovering) return;
+      wake();
+    };
+    const down = (event: Event) => {
+      if (onScene(event.target)) return;
+      wake();
+    };
+    if (startHidden) {
+      setIdle(true);
+      arm();
+    } else {
+      wake();
+    }
+    view.addEventListener("pointermove", over);
+    view.addEventListener("pointerdown", down);
+    view.addEventListener("keydown", wake);
+    view.addEventListener("focusin", wake);
+    return () => {
+      view.clearTimeout(timer);
+      view.removeEventListener("pointermove", over);
+      view.removeEventListener("pointerdown", down);
+      view.removeEventListener("keydown", wake);
+      view.removeEventListener("focusin", wake);
+    };
+  }, [enabled, playing, startHidden, ref]);
+  return idle;
+}
