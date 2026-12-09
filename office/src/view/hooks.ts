@@ -102,8 +102,13 @@ const CHROME = ".dock, .scrub, .picker, .drawer";
  * A pointer resting on Play still counts as quiet once playback has started.
  * The question bubble is not chrome, so it stays up.
  */
-export function useChromeIdle(ref: RefObject<HTMLElement | null>, enabled: boolean, playing = false): boolean {
-  const [idle, setIdle] = useState(false);
+export function useChromeIdle(
+  ref: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  playing = false,
+  startHidden = false,
+): boolean {
+  const [idle, setIdle] = useState(startHidden);
   useEffect(() => {
     const root = ref.current;
     if (!enabled || !root) {
@@ -130,23 +135,35 @@ export function useChromeIdle(ref: RefObject<HTMLElement | null>, enabled: boole
       setIdle(false);
       arm();
     };
+    const onScene = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest(".ask-bubble, .orb-hit, .orb-sheet, .stage, .stage-slot"));
     const over = (event: Event) => {
       const target = event.target;
       hovering = target instanceof Element && Boolean(target.closest(CHROME));
+      if (onScene(target) && !hovering) return;
       wake();
     };
-    wake();
+    const down = (event: Event) => {
+      if (onScene(event.target)) return;
+      wake();
+    };
+    if (startHidden) {
+      setIdle(true);
+      arm();
+    } else {
+      wake();
+    }
     view.addEventListener("pointermove", over);
-    view.addEventListener("pointerdown", wake);
+    view.addEventListener("pointerdown", down);
     view.addEventListener("keydown", wake);
     view.addEventListener("focusin", wake);
     return () => {
       view.clearTimeout(timer);
       view.removeEventListener("pointermove", over);
-      view.removeEventListener("pointerdown", wake);
+      view.removeEventListener("pointerdown", down);
       view.removeEventListener("keydown", wake);
       view.removeEventListener("focusin", wake);
     };
-  }, [enabled, playing, ref]);
+  }, [enabled, playing, startHidden, ref]);
   return idle;
 }

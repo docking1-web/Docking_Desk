@@ -18,6 +18,8 @@ export function useSceneBacking(ref: RefObject<HTMLElement | null>): void {
       el.dataset.dpr = size.dpr.toFixed(3);
       el.dataset.backingW = String(size.w);
       el.dataset.backingH = String(size.h);
+      if (size.pixels > 2_000_000) el.dataset.heavy = "1";
+      else delete el.dataset.heavy;
     };
     apply();
     const observer = new view.ResizeObserver(apply);

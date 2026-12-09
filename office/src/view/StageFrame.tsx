@@ -8,6 +8,7 @@ import { THEMES, type ThemeId } from "../scene/themes";
 import { Scrubber } from "../ui/Scrubber";
 import { SidePanel } from "../ui/SidePanel";
 import { useChromeIdle, useFullscreen } from "./hooks";
+import { dockStartsHidden } from "./layout";
 import { openScenePopout } from "./openPopout";
 
 const VIEWS: Array<{ id: StageView; label: string }> = [
@@ -42,19 +43,32 @@ export function StageFrame({
   reduced: boolean;
   popout: boolean;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
   const fullscreen = useFullscreen(rootRef);
   const [view, setView] = useState<StageView>(() => initialView(popout));
   const [details, setDetails] = useState(false);
+  const [orbSheet, setOrbSheet] = useState(false);
   const scene = presentWorld(snap.world);
   const current = day ? eventAt(day.events, snap.minute) : null;
   const ask = scene ? snap.world.bots[scene.botId]?.ask : undefined;
   const choices = ask?.choices ?? [];
   const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
   const hideChrome = snap.playing || snap.mode === "live" || view !== "full" || fullscreen.active || popout;
-  const idle = useChromeIdle(rootRef, hideChrome && !details, snap.playing);
+  const quietDock = dockStartsHidden(view, popout);
+  const idle = useChromeIdle(rootRef, hideChrome && !details, snap.playing, quietDock);
 
   const seek = useCallback((minute: number) => engine.seek(minute), [engine]);
+  useEffect(() => {
+    const root = rootRef.current;
+    const dock = root?.querySelector(".dock");
+    if (!root || !dock) return;
+    const apply = () => root.style.setProperty("--dock-h", `${Math.ceil(dock.getBoundingClientRect().height)}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, [day, view]);
+
   const answer = useCallback(
     (choiceId: string, label: string) => {
       if (!scene) return;
@@ -113,7 +127,7 @@ export function StageFrame({
     .join(" ");
 
   return (
-    <div ref={rootRef} className={className} data-theme={theme} data-mode={snap.mode} data-view={view} data-playing={snap.playing ? "true" : "false"}>
+    <main ref={rootRef} className={className} data-theme={theme} data-mode={snap.mode} data-view={view} data-playing={snap.playing ? "true" : "false"}>
       <div className="stage-well">
         <div className="stage-slot">
           {error && (
@@ -122,8 +136,16 @@ export function StageFrame({
             </p>
           )}
           {!scene && !error && <p className="banner">Opening the sample day…</p>}
-          {scene && <SceneStage theme={theme} scene={scene} reduced={reduced} view={popout ? "pop" : view} />}
-          {choices.length > 0 && ask && (
+          {scene && (
+            <SceneStage
+              theme={theme}
+              scene={scene}
+              reduced={reduced}
+              view={popout ? "pop" : view}
+              onOrbTap={view === "orb" && choices.length > 0 && !orbSheet ? () => setOrbSheet(true) : undefined}
+            />
+          )}
+          {view !== "orb" && choices.length > 0 && ask && (
             <div className="ask-bubble" role="group" aria-label={ask.question}>
               <p>{ask.question}</p>
               {choices.map((choice) => (
@@ -138,19 +160,38 @@ export function StageFrame({
               ))}
             </div>
           )}
+          {view === "orb" && choices.length > 0 && ask && orbSheet && (
+            <div className="orb-sheet" role="group" aria-label={ask.question}>
+              <p>{ask.question}</p>
+              <div className="orb-sheet-actions">
+                {choices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    className={choice.id === "yes" ? "ask-yes" : "ask-no"}
+                    onClick={() => answer(choice.id, choice.label)}
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       {view !== "orb" && (
         <div className="strip" tabIndex={0} role="region" aria-label="Bots at work">
-          {bots.map((bot) => (
-            <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}`}>
-              <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
-              <span className="pill-name">{bot.name || bot.id}</span>
-              <span className="pill-meta">{ACTIVITY_LABEL[activityFromBot(bot)]}</span>
-              {bot.needsHuman && <span className="pill-need">Needs you</span>}
-            </span>
-          ))}
+          <div className="strip-scroll">
+            {bots.map((bot) => (
+              <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}`}>
+                <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
+                <span className="pill-name">{bot.name || bot.id}</span>
+                <span className="pill-meta">{ACTIVITY_LABEL[activityFromBot(bot)]}</span>
+                {bot.needsHuman && (bot.ask?.choices?.length ?? 0) > 0 && <span className="pill-need">Needs you</span>}
+              </span>
+            ))}
+          </div>
           <button type="button" className="strip-open" onClick={() => setDetails(true)}>
             Details
           </button>
@@ -204,6 +245,6 @@ export function StageFrame({
           messages.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

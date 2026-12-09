@@ -1,5 +1,6 @@
-import { memo, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ACTIVITY_LABEL } from "../feed/types";
+import { hideSvgLabels } from "../view/layout";
 import { useSceneBacking } from "../view/useBacking";
 import { OrbFace } from "./OrbFace";
 import type { SceneView } from "./present";
@@ -13,14 +14,27 @@ export const SceneStage = memo(function SceneStage({
   scene,
   reduced,
   view,
+  onOrbTap,
 }: {
   theme: ThemeId;
   scene: SceneView;
   reduced: boolean;
   view: StageView;
+  onOrbTap?: () => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(view !== "full");
   useSceneBacking(stageRef);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const viewWindow = el.ownerDocument.defaultView ?? window;
+    const apply = () => setCompact(hideSvgLabels(el.clientWidth, el.clientHeight));
+    apply();
+    const observer = new viewWindow.ResizeObserver(apply);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const Scene = sceneFor(theme);
   const meta = THEMES.find((item) => item.id === theme);
   const name = meta?.name ?? "Office";
@@ -29,7 +43,7 @@ export const SceneStage = memo(function SceneStage({
   return (
     <div
       ref={stageRef}
-      className={`stage theme-${theme} act-${activity}${needsYou ? " needs-you" : ""}`}
+      className={`stage theme-${theme} act-${activity}${needsYou ? " needs-you" : ""}${compact ? " stage-compact" : ""}`}
       data-bot={scene.botId}
     >
       <div className="scene-raster">
@@ -56,6 +70,11 @@ export const SceneStage = memo(function SceneStage({
           </svg>
         )}
         {view === "full" && theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
+        {compact && view !== "orb" && (
+          <p className="stage-summary">
+            {[tag, levels?.line, ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {view === "full" && (
           <div className="tape" aria-hidden="true">
             <div className="tape-track">
@@ -65,6 +84,9 @@ export const SceneStage = memo(function SceneStage({
           </div>
         )}
       </div>
+      {view === "orb" && onOrbTap && (
+        <button type="button" className="orb-hit" aria-label="Open the question" onClick={onOrbTap} />
+      )}
     </div>
   );
 });

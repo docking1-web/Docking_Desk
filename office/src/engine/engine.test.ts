@@ -205,6 +205,7 @@ describe("sample day", () => {
     expect(at840.project?.id).toBe("spx");
     expect(at840.payload?.levels?.line).toBe("7,357");
     expect(at840.ask?.question).toBe("SPX plan is ready for a person");
+    expect(at840.ask?.choices?.map((choice) => choice.id)).toEqual(["yes", "no"]);
     expect(at840.appearance?.avatar).toBe("analyst");
 
     const at945 = engineAt(9 * 60 + 45).getWorld().bots["desk-bot"];

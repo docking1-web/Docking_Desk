@@ -63,24 +63,20 @@ function payloadFor(event: DeskEvent): ScenePayload | undefined {
 }
 
 /** Pull a Yes/No line out of a sample draft. Otherwise the event title is the question. */
-function questionFor(event: DeskEvent): { question: string; choices?: Choice[] } {
+const YES_NO: Choice[] = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+];
+
+function questionFor(event: DeskEvent): { question: string; choices: Choice[] } {
   const lines = event.draft?.text.split("\n") ?? [];
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed.includes("?")) continue;
-    const yesNo = /yes\s*\/\s*no/i.test(trimmed);
     const question = trimmed.replace(/\s*yes\s*\/\s*no\s*$/i, "").trim();
-    return {
-      question,
-      choices: yesNo
-        ? [
-            { id: "yes", label: "Yes" },
-            { id: "no", label: "No" },
-          ]
-        : undefined,
-    };
+    return { question, choices: YES_NO };
   }
-  return { question: event.title };
+  return { question: event.title, choices: YES_NO };
 }
 
 /**
