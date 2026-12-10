@@ -218,7 +218,7 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
   if (job === "point") {
     return (
       <g>
-        <Limb d="M-14 -40 L-30 -68 L-52 -100" color={color} shade={shade} hand={[-58, -108]} mitt={7} />
+        <Limb d="M-16 -42 L-32 -54 L-26 -72" color={color} shade={shade} hand={[-24, -80]} mitt={7} />
         <Limb d="M16 -44 L22 -32 L24 -22" color={color} shade={shade} hand={[24, -20]} />
       </g>
     );
@@ -264,20 +264,18 @@ export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
     <svg className="orb-face" viewBox="0 0 120 120" role="img" aria-label={needsYou ? "Needs you" : "Bot"}>
       <circle cx="60" cy="60" r="64" fill="#F7E7D5" />
       <circle cx="60" cy="60" r="50" fill="#F1E2D0" />
-      <g transform="translate(60 118) scale(1.32)">
+      <g transform="translate(60 112) scale(1.22)">
         <g fill="#E8D6C0">
-          <path d="M-36 -18 C-40 -30 -22 -36 0 -34 C22 -36 40 -30 36 -18 C28 -8 16 -4 0 -4 C-16 -4 -28 -8 -36 -18 Z" />
-          <circle cx="-30" cy="-22" r="7" />
-          <circle cx="30" cy="-22" r="7" />
+          <path d="M-24 -36 C-30 -22 -20 -8 0 -6 C20 -8 30 -22 24 -36 Z" />
           <rect x="-27" y="-78" width="54" height="46" rx="16" />
           <circle cx="-28" cy="-56" r="8" />
           <circle cx="28" cy="-56" r="8" />
           <rect x="-2" y="-86" width="4" height="12" rx="2" />
           <circle cx="0" cy="-88" r="5" />
         </g>
-        <path d="M-32 -16 C-36 -28 -20 -32 0 -30 C20 -32 36 -28 32 -16 C24 -8 14 -4 0 -4 C-14 -4 -24 -8 -32 -16 Z" fill="#E18F69" />
-        <rect x="-8" y="-22" width="16" height="12" rx="3" fill="#F3BE9C" />
-        <circle cx="0" cy="-16" r="2" fill="#E18F69" />
+        <path d="M-20 -34 C-26 -20 -16 -8 0 -6 C16 -8 26 -20 20 -34 Z" fill="#E18F69" />
+        <rect x="-11" y="-30" width="22" height="16" rx="4" fill="#F3BE9C" />
+        <circle cx="0" cy="-22" r="2.6" fill="#E18F69" />
         <rect x="-24" y="-74" width="48" height="40" rx="14" fill="#F3BE9C" />
         <circle cx="-26" cy="-54" r="6.5" fill="#F3BE9C" />
         <circle cx="26" cy="-54" r="6.5" fill="#F3BE9C" />
@@ -295,7 +293,7 @@ export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
         <circle cx="36" cy="-28" r="4.4" fill="#E18F69" stroke="#E8D6C0" strokeWidth="1.6" />
       </g>
       {needsYou && (
-        <circle className="orb-ring" cx="60" cy="60" r="54" fill="none" stroke="#FFC56A" strokeWidth="5" />
+        <circle className="orb-ring" cx="60" cy="60" r="55" fill="none" stroke="#FFC56A" strokeWidth="2.6" />
       )}
     </svg>
   );
@@ -308,20 +306,21 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
     return (
       <g>
         <rect width="1000" height="640" fill="#F7E7D5" />
-        <rect x="18" y="16" width="964" height="608" fill="#E0CDB9" />
-        <Sheet d={puff(210, 230, 190, 78, 7)} fill="#E2B591" tone="#C99770" />
-        <Sheet d={puff(560, 190, 210, 84, 7)} fill="#BCAEB0" tone="#A8989C" />
-        <Sheet d={puff(840, 240, 170, 72, 7)} fill="#A5A383" tone="#8E8C6C" />
-        <rect x="18" y="430" width="964" height="180" fill="#C9A894" />
-        <ellipse cx="620" cy="520" rx="150" ry="40" fill="#BDB591" />
-        <Card x={120} y={430} w={210} h={14} fill="#C9A894" tone="#B8927C" />
-        <rect x="148" y="444" width="10" height="40" fill="#B8927C" />
-        <rect x="292" y="444" width="10" height="40" fill="#B8927C" />
-        <Card x={150} y={456} w={120} h={22} fill="#E8D6C0" tone="#C9A894" rx={3} />
+        <rect x="18" y="16" width="964" height="608" fill="#D7C2AB" />
+        <Sheet d={puff(200, 240, 210, 90, 6)} fill="#E2B591" tone="#C97850" />
+        <Sheet d={puff(540, 180, 230, 96, 6)} fill="#BCAEB0" tone="#8E7C86" />
+        <Sheet d={puff(860, 250, 190, 84, 6)} fill="#A5A383" tone="#6E6C52" />
+        <rect x="18" y="450" width="964" height="160" fill="#C9A894" />
+        <ellipse cx="640" cy="530" rx="170" ry="46" fill="#A8A07A" />
+        <Card x={90} y={468} w={250} h={36} fill="#C4A088" tone="#A08068" />
+        <Card x={90} y={448} w={250} h={22} fill="#C9A894" tone="#B8927C" />
+        <rect x="118" y="504" width="14" height="48" fill="#A08068" />
+        <rect x="300" y="504" width="14" height="48" fill="#A08068" />
+        <Card x={150} y={436} w={110} h={18} fill="#E8D6C0" tone="#C9A894" rx={3} />
         <PaperBot
-          x={230}
-          y={448}
-          scale={2.7}
+          x={210}
+          y={460}
+          scale={2.9}
           body="#E18F69"
           head="#F3BE9C"
           pose={pose === "idle" ? "idle" : pose}
@@ -340,9 +339,9 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         />
         {needsYou && (
           <g>
-            <path d="M250 150 h170 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-80 l-18 18 v-18 h-72 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
-            <rect x="272" y="164" width="58" height="28" rx="14" fill="#EEAF87" />
-            <rect x="340" y="164" width="58" height="28" rx="14" fill="#D8CBD0" />
+            <path d="M70 90 h220 a18 18 0 0 1 18 18 v48 a18 18 0 0 1 -18 18 h-90 l-22 22 v-22 h-108 a18 18 0 0 1 -18 -18 v-48 a18 18 0 0 1 18 -18 z" fill="#EFE0CE" stroke="#C9B8A4" strokeWidth="3" />
+            <rect x="96" y="108" width="72" height="36" rx="18" fill="#EEAF87" />
+            <rect x="180" y="108" width="72" height="36" rx="18" fill="#D8CBD0" />
           </g>
         )}
         <rect x="10" y="8" width="980" height="624" rx="18" fill="none" stroke="#F7E7D5" strokeWidth="18" />
@@ -408,18 +407,18 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <rect x="160" y="342" width="18" height="22" rx="5" fill="#F1E2D0" />
       <ellipse cx="169" cy="342" rx="9" ry="3" fill="#EBD9C4" />
 
-      <Card x={612} y={188} w={150} h={150} fill="#E8D6C0" tone="#C9A894" rx={4} />
-      <rect x="668" y="338" width="10" height="78" fill="#C9A894" />
-      <rect x="700" y="338" width="10" height="78" fill="#B8927C" />
-      <path d="M640 416 L708 338" stroke="#C9A894" strokeWidth="6" />
-      <path d="M748 416 L678 338" stroke="#B8927C" strokeWidth="6" />
-      <Card x={628} y={204} w={42} h={34} fill="#F7E7D5" tone="#E4D3C0" />
-      <Card x={678} y={210} w={36} h={28} fill="#F1E2D0" tone="#E4D3C0" />
-      <Card x={628} y={268} w={52} h={40} fill="#F7E7D5" tone="#E4D3C0" />
-      <Card x={700} y={252} w={40} h={32} fill="#F1E2D0" tone="#E4D3C0" />
-      <circle cx="649" cy="208" r="3.5" fill="#E18F69" />
-      <circle cx="696" cy="214" r="3.5" fill="#667A80" />
-      <circle cx="650" cy="274" r="3.5" fill="#E18F69" />
+      <Card x={590} y={200} w={170} h={190} fill="#E8D6C0" tone="#C9A894" rx={4} />
+      <rect x="650" y="390" width="12" height="70" fill="#C9A894" />
+      <rect x="700" y="390" width="12" height="70" fill="#B8927C" />
+      <path d="M620 460 L656 390" stroke="#C9A894" strokeWidth="6" />
+      <path d="M748 460 L706 390" stroke="#B8927C" strokeWidth="6" />
+      <Card x={608} y={216} w={42} h={34} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={668} y={222} w={36} h={28} fill="#F1E2D0" tone="#E4D3C0" />
+      <Card x={608} y={320} w={56} h={46} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={680} y={270} w={44} h={36} fill="#F1E2D0" tone="#E4D3C0" />
+      <circle cx="626" cy="222" r="3.5" fill="#E18F69" />
+      <circle cx="686" cy="228" r="3.5" fill="#667A80" />
+      <circle cx="630" cy="328" r="4" fill="#E18F69" />
 
       <ellipse cx="900" cy="250" rx="170" ry="78" fill="url(#lamp-pool)" />
       <ellipse cx="900" cy="470" rx="110" ry="28" fill="url(#lamp-pool)" />
@@ -443,12 +442,21 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <ellipse cx="500" cy="524" rx="132" ry="44" fill="#BDB591" />
       <ellipse cx="500" cy="520" rx="132" ry="44" fill="none" stroke="#EBD9C4" strokeWidth="3" />
 
-      <Card x={78} y={430} w={230} h={16} fill="#C9A894" tone="#B8927C" rx={2} />
-      <rect x="78" y="430" width="230" height="4" fill="#EBD9C4" />
-      <rect x="96" y="446" width="12" height="64" fill="#B8927C" />
-      <rect x="276" y="446" width="12" height="64" fill="#B8927C" />
-      <Card x={88} y={400} w={40} h={28} fill="#F7E7D5" tone="#E4D3C0" />
-      <Card x={98} y={408} w={34} h={20} fill="#F1E2D0" tone="#E4D3C0" />
+      <Card x={78} y={446} w={230} h={42} fill="#C4A088" tone="#A08068" rx={2} />
+      <Card x={78} y={424} w={230} h={22} fill="#C9A894" tone="#B8927C" rx={2} />
+      <rect x="78" y="424" width="230" height="5" fill="#EBD9C4" />
+      <rect x="92" y="488" width="16" height="58" rx="2" fill="#A08068" />
+      <rect x="278" y="488" width="16" height="58" rx="2" fill="#A08068" />
+      <rect x="92" y="486" width="16" height="4" fill="#EBD9C4" />
+      <rect x="278" y="486" width="16" height="4" fill="#EBD9C4" />
+      <g transform="translate(92 400) rotate(-6)">
+        <Card x={0} y={0} w={26} h={30} fill="#F7E7D5" tone="#E4D3C0" />
+        <Card x={24} y={1} w={26} h={30} fill="#F1E2D0" tone="#E4D3C0" />
+        <path d="M24 1 v30" stroke="#C9B8A4" strokeWidth="1.2" />
+      </g>
+      <Card x={100} y={500} w={46} h={10} fill="#E18F69" tone="#C97850" />
+      <Card x={104} y={490} w={40} h={10} fill="#A5A383" tone="#8E8C6C" />
+      <Card x={108} y={480} w={34} h={10} fill="#BCAEB0" tone="#A8989C" />
       <Card x={136} y={440} w={120} h={24} fill="#E8D6C0" tone="#C9A894" rx={3} />
       <path d="M146 446 h100 M146 454 h100 M146 460 h100" stroke="#C9A894" strokeWidth="1.2" />
       <rect x="268" y="404" width="20" height="26" rx="3" fill="#F3BE9C" />
@@ -463,9 +471,9 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <Card x={160} y={500} w={40} h={22} fill="#D8CBD0" tone="#C9A894" />
 
       <PaperBot
-        x={188}
-        y={446}
-        scale={2.2}
+        x={176}
+        y={448}
+        scale={2.45}
         body="#E18F69"
         head="#F3BE9C"
         pose={pose === "idle" ? "idle" : pose}
@@ -473,9 +481,9 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         motion={reduced || pose === "idle" || pose === "done" ? "none" : "type"}
       />
       <PaperBot
-        x={500}
-        y={548}
-        scale={2.35}
+        x={470}
+        y={578}
+        scale={2.56}
         body="#667A80"
         head="#AEC4D3"
         pose={quiet ? "idle" : pose === "done" ? "done" : "work"}
@@ -483,9 +491,9 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         motion={reduced || quiet || pose === "done" ? "none" : "walk"}
       />
       <PaperBot
-        x={800}
-        y={528}
-        scale={2.2}
+        x={730}
+        y={572}
+        scale={2.56}
         body="#A5A383"
         head="#D9D7A8"
         pose={quiet ? "idle" : pose === "done" ? "done" : "work"}
