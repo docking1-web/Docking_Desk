@@ -5,11 +5,59 @@ import type { SceneProps } from "../present";
  * Cut-paper workshop. One soft shadow per layer, one shared fibre tile.
  * Original shapes only. Props stay plain.
  */
-const SHADOW = "url(#paper-shadow)";
-
 function Fibres() {
+  return <rect width="1000" height="640" fill="url(#paper-fiber)" opacity="0.09" pointerEvents="none" />;
+}
+
+function puff(cx: number, cy: number, rx: number, ry: number, n = 8): string {
+  const at = (i: number, scale: number) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    return [cx + Math.cos(a) * rx * scale, cy + Math.sin(a) * ry * scale];
+  };
+  const first = at(0, 1);
+  let d = `M${first[0].toFixed(1)} ${first[1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const c = at(i + 0.5, 1.34);
+    const next = at(i + 1, 1);
+    d += `Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${next[0].toFixed(1)} ${next[1].toFixed(1)}`;
+  }
+  return `${d}Z`;
+}
+
+function Sheet({ d, fill, tone }: { d: string; fill: string; tone: string }) {
   return (
-    <rect width="1000" height="640" fill="url(#paper-fiber)" opacity="0.08" pointerEvents="none" />
+    <g>
+      <path d={d} fill="#6B4A33" opacity="0.2" transform="translate(6 8)" />
+      <path d={d} fill={tone} transform="translate(2.4 3.2)" />
+      <path d={d} fill="#EBD9C4" transform="translate(-1.6 -1.8)" />
+      <path d={d} fill={fill} />
+    </g>
+  );
+}
+
+function Card({
+  x,
+  y,
+  w,
+  h,
+  fill,
+  tone,
+  rx = 2,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill: string;
+  tone: string;
+  rx?: number;
+}) {
+  return (
+    <g>
+      <rect x={x + 2.2} y={y + 3} width={w} height={h} rx={rx} fill={tone} />
+      <rect x={x - 1.2} y={y - 1.4} width={w} height={h} rx={rx} fill="#EBD9C4" />
+      <rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} />
+    </g>
   );
 }
 
@@ -107,7 +155,7 @@ function PaperBot({
           <ellipse cx="0" cy="2" rx="30" ry="8" fill={glow} opacity="0.45" />
         </g>
       )}
-      <g className={motion === "none" ? undefined : motion === "walk" ? "paper-walk" : "paper-sway"}>
+      <g className={motion === "walk" ? "paper-walk" : motion === "sway" ? "paper-sway" : undefined}>
         <g fill="#E8D6C0">
           <rect x={-1.7 - rim} y={-99 - rim} width={3.4 + rim * 2} height={12 + rim} rx="2" />
           <circle cx="0" cy="-100" r={4.2 + rim * 0.6} />
@@ -117,19 +165,19 @@ function PaperBot({
           <path d={`M${-16 - rim} -50 C${-22 - rim} -36 ${-24 - rim} -24 ${-20 - rim} ${seated ? -2 : -18} H${20 + rim} C${24 + rim} -24 ${22 + rim} -36 ${16 + rim} -50 Z`} />
           {!seated && (
             <g>
-              <rect x={-16 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(-18 -11 -14)" : undefined} />
-              <rect x={6 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(16 11 -14)" : undefined} />
-              <ellipse cx="-11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(-4 1)" : undefined} />
-              <ellipse cx="11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(5 -1)" : undefined} />
+              <rect x={-16 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(-26 -11 -12)" : undefined} />
+              <rect x={6 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(22 11 -12)" : undefined} />
+              <ellipse cx="-11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(-7 2)" : undefined} />
+              <ellipse cx="11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(8 -2)" : undefined} />
             </g>
           )}
         </g>
         {!seated && (
           <g fill={body}>
-            <rect x="-16" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(-18 -11 -14)" : undefined} />
-            <rect x="6" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(16 11 -14)" : undefined} />
-            <ellipse cx="-11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(-4 1)" : undefined} />
-            <ellipse cx="11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(5 -1)" : undefined} />
+            <rect x="-16" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(-26 -11 -12)" : undefined} />
+            <rect x="6" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(22 11 -12)" : undefined} />
+            <ellipse cx="-11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(-7 2)" : undefined} />
+            <ellipse cx="11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(8 -2)" : undefined} />
             <path d="M-12 -16 H-6 M8 -16 H14" stroke={shade} strokeWidth="0.8" />
           </g>
         )}
@@ -170,7 +218,7 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
   if (job === "point") {
     return (
       <g>
-        <Limb d="M-18 -44 L-30 -62 L-40 -80" color={color} shade={shade} hand={[-44, -86]} />
+        <Limb d="M-22 -36 L-40 -48 L-54 -62" color={color} shade={shade} hand={[-58, -66]} />
         <Limb d="M16 -44 L22 -32 L24 -22" color={color} shade={shade} hand={[24, -20]} />
       </g>
     );
@@ -198,8 +246,8 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
   if (job === "sit" || pose === "work") {
     return (
       <g>
-        <Limb d="M-14 -42 L-6 -28 L2 -20" color={color} shade={shade} hand={[2, -18]} />
-        <Limb d="M14 -42 L6 -28 L-2 -20" color={color} shade={shade} hand={[-2, -18]} />
+        <Limb d="M-20 -40 L-18 -24 L-16 -8" color={color} shade={shade} hand={[-16, -8]} />
+        <Limb d="M20 -40 L18 -24 L16 -8" color={color} shade={shade} hand={[16, -8]} />
       </g>
     );
   }
@@ -267,119 +315,154 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
   return (
     <g>
       <defs>
-        <filter id="paper-shadow" x="-15%" y="-15%" width="140%" height="150%">
-          <feDropShadow dx="3" dy="5" stdDeviation="4" floodColor="#6B4A33" floodOpacity="0.22" />
-        </filter>
-        <pattern id="paper-fiber" width="32" height="32" patternUnits="userSpaceOnUse">
-          <path d="M3 7 h9 M16 20 h11 M8 27 h7" stroke="#6B4A33" strokeWidth="0.7" opacity="0.45" />
+        <pattern id="paper-fiber" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M1 5 h7 M12 3 h6 M4 14 h8 M15 12 h6 M8 21 h9 M18 19 h4" stroke="#6B4A33" strokeWidth="0.7" />
         </pattern>
+        <radialGradient id="room-light" cx="16%" cy="8%" r="72%">
+          <stop offset="0" stopColor="#FFF8EE" stopOpacity="0.5" />
+          <stop offset="68%" stopColor="#FFF8EE" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="room-shade" cx="50%" cy="42%" r="72%">
+          <stop offset="58%" stopColor="#6B4A33" stopOpacity="0" />
+          <stop offset="100%" stopColor="#6B4A33" stopOpacity="0.2" />
+        </radialGradient>
+        <radialGradient id="lamp-pool" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#F2B78F" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#F2B78F" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
       <rect width="1000" height="640" fill="#F7E7D5" />
-      <rect x="28" y="24" width="944" height="592" rx="8" fill="#E0CDB9" />
+      <rect x="36" y="28" width="928" height="584" fill="#E0CDB9" />
+      <rect x="36" y="28" width="928" height="584" fill="url(#room-light)" />
 
-      <g filter={SHADOW}>
-        <ellipse cx="180" cy="150" rx="120" ry="36" fill="#F1E2D0" stroke="#EBD9C4" />
-        <ellipse cx="430" cy="120" rx="150" ry="40" fill="#F1E2D0" stroke="#EBD9C4" />
-        <ellipse cx="700" cy="146" rx="130" ry="34" fill="#F1E2D0" stroke="#EBD9C4" />
-        <path d="M40 300 C160 230 240 250 320 300 C220 280 120 310 40 340 Z" fill="#E2B591" stroke="#EBD9C4" />
-        <path d="M280 280 C420 210 560 230 680 290 C560 250 420 270 300 320 Z" fill="#BCAEB0" stroke="#EBD9C4" />
-        <path d="M640 250 C780 190 900 220 980 280 C900 240 780 250 680 310 Z" fill="#A5A383" stroke="#EBD9C4" />
-      </g>
+      <Sheet d={puff(180, 150, 130, 46)} fill="#F1E2D0" tone="#E4D3C0" />
+      <Sheet d={puff(470, 118, 160, 50)} fill="#F7E7D5" tone="#E4D3C0" />
+      <Sheet d={puff(760, 146, 140, 42)} fill="#F1E2D0" tone="#E4D3C0" />
+      <Sheet d="M30 250 C90 180 150 210 200 176 C240 150 280 196 310 236 C230 214 120 236 30 292 Z" fill="#E8C2A4" tone="#C99770" />
+      <Sheet d="M250 236 C360 156 500 176 590 160 C660 150 720 196 748 246 C600 214 400 230 250 286 Z" fill="#CBBEC0" tone="#A8989C" />
+      <Sheet d="M650 228 C760 150 880 170 970 156 C1010 176 1010 230 990 260 C900 228 780 236 650 286 Z" fill="#B7B596" tone="#8E8C6C" />
+      <Sheet d="M24 360 C80 250 170 286 240 250 C290 224 320 280 336 340 C250 314 120 340 24 400 Z" fill="#E2B591" tone="#C99770" />
+      <Sheet d="M210 348 C340 240 500 268 630 236 C720 214 790 280 808 348 C660 318 420 336 210 400 Z" fill="#BCAEB0" tone="#A8989C" />
+      <Sheet d="M600 340 C730 236 870 264 980 236 C1020 270 1020 330 990 372 C880 334 740 348 600 404 Z" fill="#A5A383" tone="#8E8C6C" />
 
-      <g filter={SHADOW}>
-        <path d="M70 210 C70 150 250 140 260 230 V420 H70 Z" fill="#E2B591" stroke="#EBD9C4" />
-        <rect x="92" y="230" width="150" height="170" rx="4" fill="#F1E2D0" stroke="#C9A894" />
-        <rect x="104" y="246" width="54" height="10" fill="#C9A894" />
-        <rect x="166" y="246" width="60" height="10" fill="#BCAEB0" />
-        <rect x="104" y="270" width="40" height="28" fill="#E18F69" />
-        <rect x="150" y="270" width="70" height="22" fill="#A5A383" />
-        <rect x="104" y="310" width="80" height="12" fill="#C9A894" />
-        <rect x="104" y="332" width="50" height="18" fill="#BCAEB0" />
-        <rect x="620" y="168" width="8" height="150" fill="#C9A894" />
-        <rect x="760" y="168" width="8" height="150" fill="#C9A894" />
-        <rect x="600" y="150" width="180" height="130" rx="4" fill="#E8D6C0" stroke="#EBD9C4" />
-        <rect x="618" y="168" width="40" height="32" fill="#F1E2D0" />
-        <rect x="666" y="168" width="36" height="28" fill="#F7E7D5" />
-        <rect x="710" y="176" width="48" height="36" fill="#F1E2D0" />
-        <rect x="630" y="214" width="44" height="30" fill="#F7E7D5" />
-        <circle cx="700" cy="230" r="6" fill="#E18F69" />
-        <circle cx="720" cy="248" r="5" fill="#667A80" />
-        <path d="M860 200 C900 120 980 150 990 240 C960 200 900 220 860 280 Z" fill="#A5A383" stroke="#EBD9C4" />
-        <path d="M900 230 C930 160 970 180 980 250" fill="none" stroke="#8E8C6E" strokeWidth="3" />
-        <rect x="930" y="250" width="28" height="24" rx="4" fill="#C9A894" />
-        <path d="M820 70 h70 l-8 36 h-54 z" fill="#F1E2D0" stroke="#EBD9C4" />
-        <rect x="848" y="106" width="14" height="18" fill="#C9A894" />
-        <ellipse cx="855" cy="128" rx="22" ry="8" fill="#F2B78F" opacity="0.55" />
-      </g>
+      <Sheet d="M58 420 L58 230 C58 140 250 128 258 236 L258 420 Z" fill="#E2B591" tone="#C99770" />
+      <path d="M82 408 L82 248 C82 176 230 168 234 258 L234 408 Z" fill="#F1E2D0" />
+      <path d="M84 246 C120 190 196 186 230 252" fill="none" stroke="#EBD9C4" strokeWidth="3" />
+      <Card x={96} y={286} w={124} h={8} fill="#E8D6C0" tone="#C9A894" />
+      <Card x={96} y={342} w={124} h={8} fill="#E8D6C0" tone="#C9A894" />
+      <Card x={104} y={258} w={14} h={28} fill="#C9A894" tone="#B8927C" />
+      <Card x={120} y={248} w={18} h={38} fill="#A5A383" tone="#8E8C6C" />
+      <Card x={142} y={264} w={12} h={22} fill="#BCAEB0" tone="#A8989C" />
+      <Card x={158} y={252} w={16} h={34} fill="#E18F69" tone="#C97850" />
+      <Card x={178} y={268} w={22} h={18} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={108} y={314} w={16} h={28} fill="#BCAEB0" tone="#A8989C" />
+      <Card x={128} y={306} w={20} h={36} fill="#E18F69" tone="#C97850" />
+      <rect x="156" y="322" width="18" height="20" rx="4" fill="#F7E7D5" />
+      <ellipse cx="165" cy="322" rx="9" ry="3" fill="#EBD9C4" />
+      <rect x="160" y="314" width="10" height="8" rx="2" fill="#E18F69" />
+      <rect x="184" y="328" width="16" height="14" rx="4" fill="#D9D7A8" />
+      <ellipse cx="192" cy="328" rx="8" ry="2.6" fill="#EBD9C4" />
 
-      <g filter={SHADOW}>
-        <path d="M40 430 H960 V560 H40 Z" fill="#C9A894" />
-        <path d="M40 452 H960 M40 478 H960 M40 504 H960" stroke="#B8927C" strokeWidth="2" opacity="0.45" />
-        <ellipse cx="560" cy="500" rx="150" ry="42" fill="#BDB591" stroke="#EBD9C4" />
-      </g>
+      <Card x={612} y={188} w={150} h={150} fill="#E8D6C0" tone="#C9A894" rx={4} />
+      <rect x="668" y="338" width="10" height="78" fill="#C9A894" />
+      <rect x="700" y="338" width="10" height="78" fill="#B8927C" />
+      <path d="M640 416 L708 338" stroke="#C9A894" strokeWidth="6" />
+      <path d="M748 416 L678 338" stroke="#B8927C" strokeWidth="6" />
+      <Card x={628} y={204} w={42} h={34} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={678} y={210} w={36} h={28} fill="#F1E2D0" tone="#E4D3C0" />
+      <Card x={640} y={250} w={48} h={36} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={700} y={252} w={40} h={32} fill="#F1E2D0" tone="#E4D3C0" />
+      <circle cx="649" cy="208" r="3" fill="#E18F69" />
+      <circle cx="696" cy="214" r="3" fill="#667A80" />
+      <circle cx="664" cy="254" r="3" fill="#A5A383" />
 
-      <g filter={SHADOW}>
-        <rect x="120" y="400" width="200" height="14" rx="2" fill="#E8D6C0" stroke="#EBD9C4" />
-        <rect x="136" y="414" width="12" height="46" fill="#C9A894" />
-        <rect x="292" y="414" width="12" height="46" fill="#C9A894" />
-        <rect x="150" y="386" width="70" height="8" fill="#F7E7D5" />
-        <rect x="230" y="390" width="50" height="6" fill="#F1E2D0" />
-        <path d="M168 372 h36 v16 h-36 z" fill="#F1E2D0" stroke="#EBD9C4" />
-        <rect x="250" y="360" width="22" height="28" rx="2" fill="#F2B78F" />
-        <rect x="276" y="368" width="16" height="22" fill="#E18F69" />
-        <rect x="200" y="448" width="36" height="28" rx="2" fill="#D8CBD0" />
-        <rect x="150" y="456" width="32" height="22" rx="2" fill="#E8D6C0" />
-      </g>
+      <ellipse cx="860" cy="168" rx="78" ry="34" fill="url(#lamp-pool)" />
+      <rect x="858" y="40" width="3" height="36" fill="#C9A894" />
+      <path d="M820 70 h80 l-12 36 h-56 z" fill="#E4D3C0" />
+      <path d="M824 74 h72 l-10 30 h-52 z" fill="#F1E2D0" />
+      <path d="M846 82 h24" stroke="#C9B8A4" strokeWidth="1.2" />
+      <path d="M838 96 h36" stroke="#C9B8A4" strokeWidth="1.2" />
 
-      <g filter={SHADOW}>
-        <path d="M20 520 C120 470 200 500 40 600 Z" fill="#BCAEB0" stroke="#EBD9C4" />
-        <path d="M860 500 C960 450 1000 520 980 610 C920 560 880 560 860 500 Z" fill="#A5A383" stroke="#EBD9C4" />
-      </g>
+      <Sheet d="M900 390 C860 330 870 250 930 246 C990 250 1000 330 960 392 Z" fill="#A5A383" tone="#8E8C6C" />
+      <Sheet d="M930 392 C900 320 980 250 1010 300 C990 340 970 370 948 392 Z" fill="#8E8C6C" tone="#6E6C52" />
+      <Card x={918} y={384} w={36} h={30} fill="#C9956A" tone="#A87850" rx={4} />
+      <ellipse cx="936" cy="384" rx="16" ry="5" fill="#E2B591" />
 
-      <g>
-        <PaperBot
-          x={230}
-          y={500}
-          scale={2.35}
-          body="#E18F69"
-          head="#F3BE9C"
-          pose={pose}
-          motion={reduced ? "none" : pose === "work" ? "type" : motion}
-        />
-        <PaperBot
-          x={520}
-          y={505}
-          scale={2.45}
-          body="#667A80"
-          head="#AEC4D3"
-          pose={quiet ? "idle" : "work"}
-          motion={reduced || quiet ? "none" : "walk"}
-          carry={!quiet}
-        />
-        <PaperBot
-          x={760}
-          y={498}
-          scale={2.3}
-          body="#A5A383"
-          head="#D9D7A8"
-          pose={quiet ? "idle" : pose === "done" ? "done" : "wave"}
-          motion={reduced || quiet ? "none" : "sway"}
-        />
-        {needsYou && (
-          <g>
-            <path d="M70 118 h170 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-90 l-16 18 v-18 h-64 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
-            <rect x="88" y="132" width="52" height="28" rx="14" fill="#EEAF87" />
-            <rect x="148" y="132" width="52" height="28" rx="14" fill="#D8CBD0" />
-            <text x="114" y="151" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
-              Yes
-            </text>
-            <text x="174" y="151" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
-              No
-            </text>
-          </g>
-        )}
-      </g>
+      <rect x="36" y="455" width="928" height="157" fill="#C9A894" />
+      <path d="M36 478 H964 M36 506 H964 M36 534 H964" stroke="#B8927C" strokeWidth="2" opacity="0.4" />
+      <ellipse cx="500" cy="530" rx="138" ry="46" fill="#A8989C" opacity="0.35" transform="translate(8 10)" />
+      <ellipse cx="500" cy="524" rx="132" ry="44" fill="#BDB591" />
+      <ellipse cx="500" cy="520" rx="132" ry="44" fill="none" stroke="#EBD9C4" strokeWidth="3" />
+
+      <Card x={78} y={430} w={230} h={16} fill="#C9A894" tone="#B8927C" rx={2} />
+      <rect x="78" y="430" width="230" height="4" fill="#EBD9C4" />
+      <rect x="96" y="446" width="12" height="64" fill="#B8927C" />
+      <rect x="276" y="446" width="12" height="64" fill="#B8927C" />
+      <Card x={108} y={404} w={36} h={26} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={118} y={412} w={28} h={18} fill="#F1E2D0" tone="#E4D3C0" />
+      <Card x={150} y={416} w={86} h={14} fill="#E8D6C0" tone="#C9A894" rx={3} />
+      <path d="M158 420 h70 M158 425 h70" stroke="#C9A894" strokeWidth="1" />
+      <rect x="236" y="400" width="18" height="28" rx="3" fill="#F3BE9C" />
+      <ellipse cx="245" cy="400" rx="9" ry="3" fill="#EBD9C4" />
+      <path d="M241 384 v16 M245 380 v20 M249 386 v14" stroke="#C97850" strokeWidth="1.4" />
+      <rect x="262" y="424" width="22" height="6" rx="1" fill="#C9A894" />
+      <rect x="270" y="392" width="5" height="32" fill="#C9A894" />
+      <path d="M258 392 h30 l-4 12 h-22 z" fill="#F2B78F" />
+      <path d="M260 390 h26 l-3 8 h-20 z" fill="#F7E7D5" />
+      <ellipse cx="273" cy="430" rx="28" ry="10" fill="url(#lamp-pool)" />
+      <Card x={118} y={492} w={34} h={24} fill="#E8D6C0" tone="#C9A894" />
+      <Card x={160} y={500} w={40} h={22} fill="#D8CBD0" tone="#C9A894" />
+
+      <PaperBot
+        x={188}
+        y={446}
+        scale={2.2}
+        body="#E18F69"
+        head="#F3BE9C"
+        pose={pose === "idle" ? "idle" : pose}
+        intent="sit"
+        motion={reduced || pose === "idle" || pose === "done" ? "none" : "type"}
+      />
+      <PaperBot
+        x={500}
+        y={548}
+        scale={2.35}
+        body="#667A80"
+        head="#AEC4D3"
+        pose={quiet ? "idle" : pose === "done" ? "done" : "work"}
+        carry={!quiet && pose !== "done"}
+        motion={reduced || quiet || pose === "done" ? "none" : "walk"}
+      />
+      <PaperBot
+        x={820}
+        y={536}
+        scale={2.25}
+        body="#A5A383"
+        head="#D9D7A8"
+        pose={quiet ? "idle" : pose === "done" ? "done" : "work"}
+        intent={quiet || pose === "done" ? "stand" : "point"}
+        motion={reduced || quiet || pose === "done" ? "none" : "sway"}
+      />
+
+      <Sheet d="M8 560 C70 500 150 530 40 640 L8 640 Z" fill="#BCAEB0" tone="#A8989C" />
+      <Sheet d="M900 540 C980 470 1030 520 1030 640 L860 640 C880 590 860 560 900 540 Z" fill="#A5A383" tone="#8E8C6C" />
+      <rect x="36" y="28" width="928" height="584" fill="url(#room-shade)" pointerEvents="none" />
+      <rect x="18" y="14" width="964" height="612" rx="16" fill="none" stroke="#F7E7D5" strokeWidth="36" />
+
+      {needsYou && (
+        <g>
+          <path d="M210 150 h168 a14 14 0 0 1 14 14 v32 a14 14 0 0 1 -14 14 h-78 l-16 16 v-16 h-74 a14 14 0 0 1 -14 -14 v-32 a14 14 0 0 1 14 -14 z" fill="#EFE0CE" stroke="#EBD9C4" />
+          <rect x="228" y="162" width="56" height="26" rx="13" fill="#EEAF87" />
+          <rect x="292" y="162" width="56" height="26" rx="13" fill="#D8CBD0" />
+          <text x="256" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
+            Yes
+          </text>
+          <text x="320" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
+            No
+          </text>
+        </g>
+      )}
 
       <Fibres />
     </g>
