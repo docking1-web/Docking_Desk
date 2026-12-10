@@ -6,19 +6,19 @@ import type { SceneProps } from "../present";
  * Original shapes only. Props stay plain.
  */
 function Fibres() {
-  return <rect width="1000" height="640" fill="url(#paper-fiber)" opacity="0.09" pointerEvents="none" />;
+  return <rect width="1000" height="640" fill="url(#paper-fiber)" opacity="0.1" pointerEvents="none" />;
 }
 
-function puff(cx: number, cy: number, rx: number, ry: number, n = 8): string {
+function puff(cx: number, cy: number, rx: number, ry: number, n = 6): string {
   const at = (i: number, scale: number) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
     return [cx + Math.cos(a) * rx * scale, cy + Math.sin(a) * ry * scale];
   };
-  const first = at(0, 1);
+  const first = at(0, 0.72);
   let d = `M${first[0].toFixed(1)} ${first[1].toFixed(1)}`;
   for (let i = 0; i < n; i++) {
-    const c = at(i + 0.5, 1.34);
-    const next = at(i + 1, 1);
+    const c = at(i + 0.5, 1.28);
+    const next = at(i + 1, 0.72);
     d += `Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${next[0].toFixed(1)} ${next[1].toFixed(1)}`;
   }
   return `${d}Z`;
@@ -27,7 +27,7 @@ function puff(cx: number, cy: number, rx: number, ry: number, n = 8): string {
 function Sheet({ d, fill, tone }: { d: string; fill: string; tone: string }) {
   return (
     <g>
-      <path d={d} fill="#6B4A33" opacity="0.2" transform="translate(6 8)" />
+      <path d={d} fill="#6B4A33" opacity="0.3" transform="translate(9 13)" />
       <path d={d} fill={tone} transform="translate(2.4 3.2)" />
       <path d={d} fill="#EBD9C4" transform="translate(-1.6 -1.8)" />
       <path d={d} fill={fill} />
@@ -107,14 +107,14 @@ function Face({ pose }: { pose: Pose }) {
 
 type Intent = "stand" | "sit" | "carry" | "point" | "wave";
 
-function Limb({ d, color, shade, hand }: { d: string; color: string; shade: string; hand: [number, number] }) {
+function Limb({ d, color, shade, hand, mitt = 4.6 }: { d: string; color: string; shade: string; hand: [number, number]; mitt?: number }) {
   return (
     <g>
-      <path d={d} fill="none" stroke="#E8D6C0" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke={shade} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" transform="translate(1.2 1.6)" />
-      <path d={d} fill="none" stroke={color} strokeWidth="6.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={hand[0] + 1} cy={hand[1] + 1.4} r="5.2" fill={shade} />
-      <circle cx={hand[0]} cy={hand[1]} r="4.6" fill={color} stroke="#E8D6C0" strokeWidth="1.6" />
+      <path d={d} fill="none" stroke="#E8D6C0" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={shade} strokeWidth="8.4" strokeLinecap="round" strokeLinejoin="round" transform="translate(1.4 1.8)" />
+      <path d={d} fill="none" stroke={color} strokeWidth="6.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={hand[0] + 1.2} cy={hand[1] + 1.6} r={mitt + 1.1} fill={shade} />
+      <circle cx={hand[0]} cy={hand[1]} r={mitt} fill={color} stroke="#E8D6C0" strokeWidth="1.8" />
     </g>
   );
 }
@@ -165,19 +165,19 @@ function PaperBot({
           <path d={`M${-16 - rim} -50 C${-22 - rim} -36 ${-24 - rim} -28 ${-18 - rim} ${seated ? -16 : -18} H${18 + rim} C${24 + rim} -28 ${22 + rim} -36 ${16 + rim} -50 Z`} />
           {!seated && (
             <g>
-              <rect x={-16 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(-26 -11 -12)" : undefined} />
-              <rect x={6 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(22 11 -12)" : undefined} />
-              <ellipse cx="-11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(-7 2)" : undefined} />
-              <ellipse cx="11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(8 -2)" : undefined} />
+              <rect x={-16 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(-42 -12 -8)" : undefined} />
+              <rect x={6 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(28 12 -8)" : undefined} />
+              <ellipse cx="-11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(-16 6)" : undefined} />
+              <ellipse cx="11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(14 -4)" : undefined} />
             </g>
           )}
         </g>
         {!seated && (
           <g fill={body}>
-            <rect x="-16" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(-26 -11 -12)" : undefined} />
-            <rect x="6" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(22 11 -12)" : undefined} />
-            <ellipse cx="-11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(-7 2)" : undefined} />
-            <ellipse cx="11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(8 -2)" : undefined} />
+            <rect x="-16" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(-42 -12 -8)" : undefined} />
+            <rect x="6" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(28 12 -8)" : undefined} />
+            <ellipse cx="-11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(-16 6)" : undefined} />
+            <ellipse cx="11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(14 -4)" : undefined} />
             <path d="M-12 -16 H-6 M8 -16 H14" stroke={shade} strokeWidth="0.8" />
           </g>
         )}
@@ -218,7 +218,7 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
   if (job === "point") {
     return (
       <g>
-        <Limb d="M-16 -42 L-36 -72 L-62 -102" color={color} shade={shade} hand={[-68, -110]} />
+        <Limb d="M-14 -40 L-30 -68 L-52 -100" color={color} shade={shade} hand={[-58, -108]} mitt={7} />
         <Limb d="M16 -44 L22 -32 L24 -22" color={color} shade={shade} hand={[24, -20]} />
       </g>
     );
@@ -227,7 +227,7 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
     return (
       <g>
         <Limb d="M-16 -44 L-22 -32 L-24 -22" color={color} shade={shade} hand={[-24, -20]} />
-        <Limb d="M18 -46 L30 -64 L38 -82" color={color} shade={shade} hand={[42, -88]} />
+        <Limb d="M16 -44 L28 -68 L34 -90" color={color} shade={shade} hand={[36, -98]} mitt={7.2} />
       </g>
     );
   }
@@ -353,19 +353,19 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
     <g>
       <defs>
         <pattern id="paper-fiber" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M1 5 h7 M12 3 h6 M4 14 h8 M15 12 h6 M8 21 h9 M18 19 h4" stroke="#6B4A33" strokeWidth="0.7" />
+          <path d="M1 5 h7 M12 3 h6 M4 14 h8 M15 12 h6 M8 21 h9 M18 19 h4" stroke="#6B4A33" strokeWidth="1.15" />
         </pattern>
-        <radialGradient id="room-light" cx="16%" cy="8%" r="72%">
-          <stop offset="0" stopColor="#FFF8EE" stopOpacity="0.5" />
-          <stop offset="68%" stopColor="#FFF8EE" stopOpacity="0" />
+        <radialGradient id="room-light" cx="12%" cy="0%" r="68%">
+          <stop offset="0" stopColor="#FFF6E4" stopOpacity="0.72" />
+          <stop offset="62%" stopColor="#FFF6E4" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="room-shade" cx="50%" cy="42%" r="72%">
-          <stop offset="58%" stopColor="#6B4A33" stopOpacity="0" />
-          <stop offset="100%" stopColor="#6B4A33" stopOpacity="0.2" />
+        <radialGradient id="room-shade" cx="55%" cy="48%" r="68%">
+          <stop offset="52%" stopColor="#6B4A33" stopOpacity="0" />
+          <stop offset="100%" stopColor="#6B4A33" stopOpacity="0.34" />
         </radialGradient>
-        <radialGradient id="lamp-pool" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#F2B78F" stopOpacity="0.7" />
-          <stop offset="100%" stopColor="#F2B78F" stopOpacity="0" />
+        <radialGradient id="lamp-pool" cx="50%" cy="40%" r="50%">
+          <stop offset="0" stopColor="#F6C08A" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#F6C08A" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -373,33 +373,40 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <rect x="36" y="28" width="928" height="584" fill="#E0CDB9" />
       <rect x="36" y="28" width="928" height="584" fill="url(#room-light)" />
 
-      <Sheet d={puff(180, 150, 130, 46)} fill="#F1E2D0" tone="#E4D3C0" />
-      <Sheet d={puff(470, 118, 160, 50)} fill="#F7E7D5" tone="#E4D3C0" />
-      <Sheet d={puff(760, 146, 140, 42)} fill="#F1E2D0" tone="#E4D3C0" />
-      <Sheet d="M30 250 C90 180 150 210 200 176 C240 150 280 196 310 236 C230 214 120 236 30 292 Z" fill="#E8C2A4" tone="#C99770" />
-      <Sheet d="M250 236 C360 156 500 176 590 160 C660 150 720 196 748 246 C600 214 400 230 250 286 Z" fill="#CBBEC0" tone="#A8989C" />
-      <Sheet d="M650 228 C760 150 880 170 970 156 C1010 176 1010 230 990 260 C900 228 780 236 650 286 Z" fill="#B7B596" tone="#8E8C6C" />
-      <Sheet d="M24 360 C80 250 170 286 240 250 C290 224 320 280 336 340 C250 314 120 340 24 400 Z" fill="#E2B591" tone="#C99770" />
-      <Sheet d="M210 348 C340 240 500 268 630 236 C720 214 790 280 808 348 C660 318 420 336 210 400 Z" fill="#BCAEB0" tone="#A8989C" />
-      <Sheet d="M600 340 C730 236 870 264 980 236 C1020 270 1020 330 990 372 C880 334 740 348 600 404 Z" fill="#A5A383" tone="#8E8C6C" />
+      <Sheet d={puff(170, 128, 150, 52, 6)} fill="#F1E2D0" tone="#E4D3C0" />
+      <Sheet d={puff(470, 96, 180, 54, 7)} fill="#F7E7D5" tone="#E4D3C0" />
+      <Sheet d={puff(780, 124, 160, 48, 6)} fill="#F1E2D0" tone="#E4D3C0" />
+      <Sheet d="M20 210 C80 140 160 170 210 132 C250 108 290 156 320 198 C240 176 120 190 20 250 Z" fill="#E8C2A4" tone="#C99770" />
+      <Sheet d="M300 196 C400 120 540 140 640 118 C710 108 770 156 800 206 C660 174 460 186 300 246 Z" fill="#CBBEC0" tone="#A8989C" />
+      <Sheet d="M680 188 C790 112 900 132 990 116 C1030 140 1030 190 1000 220 C910 188 790 196 680 246 Z" fill="#B7B596" tone="#8E8C6C" />
+      <Sheet d="M16 330 C70 230 170 270 240 228 C300 196 340 260 360 330 C270 300 140 310 16 390 Z" fill="#E2B591" tone="#C99770" />
+      <Sheet d="M240 340 C360 230 520 260 660 220 C760 196 830 270 850 340 C700 310 460 320 240 400 Z" fill="#BCAEB0" tone="#A8989C" />
+      <Sheet d="M640 328 C760 220 900 250 1000 220 C1040 260 1040 320 1010 370 C900 330 760 340 640 410 Z" fill="#A5A383" tone="#8E8C6C" />
 
       <Sheet d="M58 420 L58 230 C58 140 250 128 258 236 L258 420 Z" fill="#E2B591" tone="#C99770" />
       <path d="M82 408 L82 248 C82 176 230 168 234 258 L234 408 Z" fill="#F1E2D0" />
       <path d="M84 246 C120 190 196 186 230 252" fill="none" stroke="#EBD9C4" strokeWidth="3" />
-      <Card x={96} y={286} w={124} h={8} fill="#E8D6C0" tone="#C9A894" />
-      <Card x={96} y={342} w={124} h={8} fill="#E8D6C0" tone="#C9A894" />
-      <Card x={104} y={258} w={14} h={28} fill="#C9A894" tone="#B8927C" />
-      <Card x={120} y={248} w={18} h={38} fill="#A5A383" tone="#8E8C6C" />
-      <Card x={142} y={264} w={12} h={22} fill="#BCAEB0" tone="#A8989C" />
-      <Card x={158} y={252} w={16} h={34} fill="#E18F69" tone="#C97850" />
-      <Card x={178} y={268} w={22} h={18} fill="#F7E7D5" tone="#E4D3C0" />
-      <Card x={108} y={314} w={16} h={28} fill="#BCAEB0" tone="#A8989C" />
-      <Card x={128} y={306} w={20} h={36} fill="#E18F69" tone="#C97850" />
-      <rect x="156" y="322" width="18" height="20" rx="4" fill="#F7E7D5" />
-      <ellipse cx="165" cy="322" rx="9" ry="3" fill="#EBD9C4" />
-      <rect x="160" y="314" width="10" height="8" rx="2" fill="#E18F69" />
-      <rect x="184" y="328" width="16" height="14" rx="4" fill="#D9D7A8" />
-      <ellipse cx="192" cy="328" rx="8" ry="2.6" fill="#EBD9C4" />
+      <Card x={90} y={248} w={130} h={8} fill="#E8D6C0" tone="#C9A894" />
+      <Card x={90} y={308} w={130} h={8} fill="#E8D6C0" tone="#C9A894" />
+      <Card x={90} y={364} w={130} h={8} fill="#E8D6C0" tone="#C9A894" />
+      <Card x={96} y={214} w={12} h={34} fill="#C9A894" tone="#B8927C" />
+      <Card x={110} y={206} w={16} h={42} fill="#A5A383" tone="#8E8C6C" />
+      <Card x={128} y={222} w={14} h={26} fill="#BCAEB0" tone="#A8989C" />
+      <Card x={144} y={210} w={18} h={38} fill="#E18F69" tone="#C97850" />
+      <Card x={164} y={226} w={20} h={22} fill="#F7E7D5" tone="#E4D3C0" />
+      <Card x={96} y={276} w={14} h={32} fill="#E18F69" tone="#C97850" />
+      <Card x={112} y={268} w={18} h={40} fill="#667A80" tone="#52646A" />
+      <Card x={132} y={282} w={12} h={26} fill="#A5A383" tone="#8E8C6C" />
+      <rect x="152" y="286" width="16" height="22" rx="5" fill="#F7E7D5" />
+      <ellipse cx="160" cy="286" rx="8" ry="3" fill="#EBD9C4" />
+      <rect x="156" y="276" width="8" height="10" rx="2" fill="#E18F69" />
+      <rect x="176" y="292" width="18" height="16" rx="5" fill="#D9D7A8" />
+      <ellipse cx="185" cy="292" rx="9" ry="3" fill="#EBD9C4" />
+      <Card x={98} y={336} w={16} h={28} fill="#BCAEB0" tone="#A8989C" />
+      <Card x={116} y={328} w={20} h={36} fill="#E18F69" tone="#C97850" />
+      <Card x={138} y={340} w={14} h={24} fill="#C9A894" tone="#B8927C" />
+      <rect x="160" y="342" width="18" height="22" rx="5" fill="#F1E2D0" />
+      <ellipse cx="169" cy="342" rx="9" ry="3" fill="#EBD9C4" />
 
       <Card x={612} y={188} w={150} h={150} fill="#E8D6C0" tone="#C9A894" rx={4} />
       <rect x="668" y="338" width="10" height="78" fill="#C9A894" />
@@ -414,18 +421,21 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <circle cx="696" cy="214" r="3.5" fill="#667A80" />
       <circle cx="650" cy="274" r="3.5" fill="#E18F69" />
 
-      <ellipse cx="900" cy="210" rx="120" ry="48" fill="url(#lamp-pool)" />
-      <rect x="898" y="36" width="4" height="48" fill="#C9A894" />
-      <path d="M852 84 h96 l-14 42 h-68 z" fill="#E4D3C0" />
-      <path d="M858 88 h84 l-12 34 h-60 z" fill="#F1E2D0" />
-      <path d="M878 96 h40" stroke="#C9B8A4" strokeWidth="1.4" />
-      <path d="M870 112 h52" stroke="#C9B8A4" strokeWidth="1.4" />
+      <ellipse cx="900" cy="250" rx="170" ry="78" fill="url(#lamp-pool)" />
+      <ellipse cx="900" cy="470" rx="110" ry="28" fill="url(#lamp-pool)" />
+      <rect x="898" y="32" width="4" height="52" fill="#C9A894" />
+      <path d="M844 84 h116 l-16 46 h-84 z" fill="#E4D3C0" />
+      <path d="M852 88 h100 l-14 38 h-72 z" fill="#F7E7D5" />
+      <path d="M876 98 h48" stroke="#C9B8A4" strokeWidth="1.5" />
+      <path d="M868 114 h64" stroke="#C9B8A4" strokeWidth="1.5" />
 
-      <Sheet d="M860 400 C820 300 860 210 940 220 C1020 230 1030 330 980 400 Z" fill="#A5A383" tone="#8E8C6C" />
-      <Sheet d="M930 400 C900 310 990 200 1040 280 C1010 340 980 380 950 400 Z" fill="#8E8C6C" tone="#6E6C52" />
-      <Sheet d="M900 360 C880 280 960 240 990 300 C970 340 940 370 920 380 Z" fill="#B7B596" tone="#8E8C6C" />
-      <Card x={918} y={392} w={48} h={40} fill="#C9956A" tone="#A87850" rx={6} />
-      <ellipse cx="942" cy="392" rx="22" ry="6" fill="#E2B591" />
+      <path d="M948 250 C948 360 944 390 940 400" fill="none" stroke="#8E8C6C" strokeWidth="4" />
+      <Sheet d="M948 300 C900 280 880 230 930 210 C980 196 1010 250 980 300 C970 320 956 318 948 300 Z" fill="#A5A383" tone="#8E8C6C" />
+      <Sheet d="M948 280 C990 250 1040 260 1030 320 C1010 360 970 340 948 310 Z" fill="#8E8C6C" tone="#6E6C52" />
+      <Sheet d="M940 320 C890 300 870 250 910 236 C950 224 980 270 960 310 Z" fill="#B7B596" tone="#8E8C6C" />
+      <Sheet d="M952 330 C1000 300 1048 340 1010 380 C980 400 956 370 952 340 Z" fill="#A5A383" tone="#8E8C6C" />
+      <Card x={922} y={392} w={52} h={42} fill="#C9956A" tone="#A87850" rx={8} />
+      <ellipse cx="948" cy="392" rx="24" ry="7" fill="#E2B591" />
 
       <rect x="36" y="455" width="928" height="157" fill="#C9A894" />
       <path d="M36 478 H964 M36 506 H964 M36 534 H964" stroke="#B8927C" strokeWidth="2" opacity="0.4" />
@@ -483,8 +493,8 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         motion={reduced || quiet || pose === "done" ? "none" : "sway"}
       />
 
-      <Sheet d="M36 520 C90 460 180 490 150 580 C110 610 50 600 36 590 Z" fill="#BCAEB0" tone="#A8989C" />
-      <Sheet d="M820 530 C900 460 990 490 980 580 C940 620 860 600 820 570 Z" fill="#A5A383" tone="#8E8C6C" />
+      <Sheet d="M40 548 C70 500 140 520 160 570 C130 610 60 620 40 600 Z" fill="#BCAEB0" tone="#A8989C" />
+      <Sheet d="M860 560 C920 500 1000 530 980 600 C940 630 880 620 860 590 Z" fill="#A5A383" tone="#8E8C6C" />
       <rect x="36" y="28" width="928" height="584" fill="url(#room-shade)" pointerEvents="none" />
       <rect x="18" y="14" width="964" height="612" rx="16" fill="none" stroke="#F7E7D5" strokeWidth="36" />
 
