@@ -58,6 +58,7 @@ function PaperBot({
   head,
   pose,
   motion,
+  carry = false,
 }: {
   x: number;
   y: number;
@@ -66,6 +67,7 @@ function PaperBot({
   head: string;
   pose: Pose;
   motion: "sway" | "type" | "walk" | "none";
+  carry?: boolean;
 }) {
   const glow = pose === "wave" ? "#FFC56A" : pose === "done" ? "#A8C48E" : "";
   return (
@@ -95,6 +97,12 @@ function PaperBot({
             <path d="M-18 -52 C-30 -40 -34 -28 -26 -22" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
           )}
         </g>
+        {carry && (
+          <g transform="translate(16 -34)">
+            <path d="M0 6 h26 v16 h-26 z" fill="#F7E7D5" stroke="#EBD9C4" />
+            <path d="M0 6 l13 8 l13 -8" fill="none" stroke="#EBD9C4" strokeWidth="1.4" />
+          </g>
+        )}
         {pose === "done" && (
           <g transform="translate(28 -78)">
             <rect width="16" height="18" rx="2" fill="#F7E7D5" stroke="#EBD9C4" />
@@ -156,9 +164,9 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         <PaperBot x={700} y={510} scale={2.9} body="#A5A383" head="#D9D7A8" pose={quiet ? "idle" : "wave"} motion={reduced || quiet ? "none" : "sway"} />
         {needsYou && (
           <g>
-            <path d="M150 250 h150 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-70 l-16 18 v-18 h-64 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
-            <rect x="168" y="266" width="52" height="28" rx="14" fill="#EEAF87" />
-            <rect x="228" y="266" width="52" height="28" rx="14" fill="#D8CBD0" />
+            <path d="M90 150 h160 a14 14 0 0 1 14 14 v32 a14 14 0 0 1 -14 14 h-80 l-14 16 v-16 h-66 a14 14 0 0 1 -14 -14 v-32 a14 14 0 0 1 14 -14 z" fill="#EFE0CE" stroke="#EBD9C4" />
+            <rect x="112" y="164" width="48" height="24" rx="12" fill="#EEAF87" />
+            <rect x="168" y="164" width="48" height="24" rx="12" fill="#D8CBD0" />
           </g>
         )}
       </g>
@@ -255,6 +263,7 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
           head="#AEC4D3"
           pose={quiet ? "idle" : "work"}
           motion={reduced || quiet ? "none" : "walk"}
+          carry={!quiet}
         />
         <PaperBot
           x={760}
@@ -267,13 +276,13 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         />
         {needsYou && (
           <g>
-            <path d="M150 250 h150 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-70 l-16 18 v-18 h-64 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
-            <rect x="168" y="266" width="52" height="28" rx="14" fill="#EEAF87" />
-            <rect x="228" y="266" width="52" height="28" rx="14" fill="#D8CBD0" />
-            <text x="194" y="285" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
+            <path d="M70 118 h170 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-90 l-16 18 v-18 h-64 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
+            <rect x="88" y="132" width="52" height="28" rx="14" fill="#EEAF87" />
+            <rect x="148" y="132" width="52" height="28" rx="14" fill="#D8CBD0" />
+            <text x="114" y="151" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
               Yes
             </text>
-            <text x="254" y="285" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
+            <text x="174" y="151" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
               No
             </text>
           </g>
