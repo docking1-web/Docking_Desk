@@ -246,8 +246,8 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
   if (job === "sit" || pose === "work") {
     return (
       <g>
-        <Limb d="M-16 -40 L-12 -16 L-6 0" color={color} shade={shade} hand={[-4, 0]} />
-        <Limb d="M16 -40 L10 -16 L8 0" color={color} shade={shade} hand={[10, 0]} />
+        <Limb d="M-12 -38 L-28 -26 L-16 4" color={color} shade={shade} hand={[-16, 6]} />
+        <Limb d="M12 -38 L28 -26 L14 4" color={color} shade={shade} hand={[14, 6]} />
       </g>
     );
   }
@@ -317,7 +317,7 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         <Card x={120} y={430} w={210} h={14} fill="#C9A894" tone="#B8927C" />
         <rect x="148" y="444" width="10" height="40" fill="#B8927C" />
         <rect x="292" y="444" width="10" height="40" fill="#B8927C" />
-        <Card x={160} y={448} w={86} h={14} fill="#E8D6C0" tone="#C9A894" rx={3} />
+        <Card x={150} y={456} w={120} h={22} fill="#E8D6C0" tone="#C9A894" rx={3} />
         <PaperBot
           x={230}
           y={448}
@@ -439,8 +439,8 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <rect x="276" y="446" width="12" height="64" fill="#B8927C" />
       <Card x={88} y={400} w={40} h={28} fill="#F7E7D5" tone="#E4D3C0" />
       <Card x={98} y={408} w={34} h={20} fill="#F1E2D0" tone="#E4D3C0" />
-      <Card x={150} y={434} w={92} h={16} fill="#E8D6C0" tone="#C9A894" rx={3} />
-      <path d="M158 438 h76 M158 444 h76" stroke="#C9A894" strokeWidth="1.2" />
+      <Card x={136} y={440} w={120} h={24} fill="#E8D6C0" tone="#C9A894" rx={3} />
+      <path d="M146 446 h100 M146 454 h100 M146 460 h100" stroke="#C9A894" strokeWidth="1.2" />
       <rect x="268" y="404" width="20" height="26" rx="3" fill="#F3BE9C" />
       <ellipse cx="278" cy="404" rx="10" ry="3.2" fill="#EBD9C4" />
       <path d="M274 388 v16 M278 384 v20 M282 390 v14" stroke="#C97850" strokeWidth="1.6" />
