@@ -1162,6 +1162,15 @@ h2 {
   .dock { display: none; }
 }
 
+@media (max-width: 900px) and (min-height: 700px) {
+  .app:not(.chrome-idle) .stage-summary {
+    bottom: calc(var(--dock-h, 180px) + 16px);
+  }
+  .app:not(.chrome-idle).has-ask .stage-summary {
+    bottom: calc(var(--dock-h, 180px) + 78px);
+  }
+}
+
 @media (max-width: 900px) {
   html, body, #root, .app {
     height: 100%;
