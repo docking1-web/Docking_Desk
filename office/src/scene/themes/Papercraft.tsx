@@ -22,30 +22,51 @@ function poseFor(activity: Activity, needsYou: boolean): Pose {
   return "work";
 }
 
+function shadeOf(body: string): string {
+  if (body === "#E18F69") return "#C97850";
+  if (body === "#667A80") return "#52646A";
+  return "#8E8C6C";
+}
+
 function Face({ pose }: { pose: Pose }) {
   if (pose === "idle") {
     return (
-      <g fill="none" stroke="#F4E2C6" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M-12 -78 q6 5 12 0" />
-        <path d="M6 -78 q6 5 12 0" />
-        <path d="M-6 -68 q6 4 12 0" />
+      <g fill="none" stroke="#F4E2C6" strokeWidth="2" strokeLinecap="round">
+        <path d="M-14 -74 q7 5 14 0" />
+        <path d="M4 -74 q7 5 14 0" />
+        <path d="M-6 -64 q6 4 12 0" />
       </g>
     );
   }
   if (pose === "done") {
     return (
-      <g fill="none" stroke="#F4E2C6" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M-14 -80 q6 -6 12 0" />
-        <path d="M4 -80 q6 -6 12 0" />
-        <path d="M-8 -66 q8 7 16 0" />
+      <g fill="none" stroke="#F4E2C6" strokeWidth="2" strokeLinecap="round">
+        <path d="M-16 -72 q7 -6 14 0" />
+        <path d="M2 -72 q7 -6 14 0" />
+        <path d="M-8 -62 q8 8 16 0" />
       </g>
     );
   }
+  const open = pose === "work" ? 4.2 : 3.6;
   return (
     <g fill="#F4E2C6">
-      <ellipse cx="-8" cy="-78" rx="3.2" ry={pose === "work" ? 4.2 : 3.4} />
-      <ellipse cx="10" cy="-78" rx="3.2" ry={pose === "work" ? 4.2 : 3.4} />
-      <path d="M-6 -68 q6 4 12 0" fill="none" stroke="#F4E2C6" strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="-8" cy="-74" rx="3.3" ry={open} />
+      <ellipse cx="9" cy="-74" rx="3.3" ry={open} />
+      <path d="M-6 -63 q6 4 12 0" fill="none" stroke="#F4E2C6" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+}
+
+type Intent = "stand" | "sit" | "carry" | "point" | "wave";
+
+function Limb({ d, color, shade, hand }: { d: string; color: string; shade: string; hand: [number, number] }) {
+  return (
+    <g>
+      <path d={d} fill="none" stroke="#E8D6C0" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={shade} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" transform="translate(1.2 1.6)" />
+      <path d={d} fill="none" stroke={color} strokeWidth="6.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={hand[0] + 1} cy={hand[1] + 1.4} r="5.2" fill={shade} />
+      <circle cx={hand[0]} cy={hand[1]} r="4.6" fill={color} stroke="#E8D6C0" strokeWidth="1.6" />
     </g>
   );
 }
@@ -59,6 +80,7 @@ function PaperBot({
   pose,
   motion,
   carry = false,
+  intent = "stand",
 }: {
   x: number;
   y: number;
@@ -68,53 +90,123 @@ function PaperBot({
   pose: Pose;
   motion: "sway" | "type" | "walk" | "none";
   carry?: boolean;
+  intent?: Intent;
 }) {
-  const glow = pose === "wave" ? "#FFC56A" : pose === "done" ? "#A8C48E" : "";
+  const shade = shadeOf(body);
+  const job = carry ? "carry" : intent;
+  const glow = pose === "wave" || job === "wave" ? "#FFC56A" : pose === "done" ? "#A8C48E" : "";
+  const seated = job === "sit";
+  const stepping = job === "carry";
+  const rim = 2.4;
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <ellipse cx="0" cy="2" rx="32" ry="8" fill="#6B4A33" opacity="0.16" />
-      {glow && <ellipse cx="0" cy="-8" rx="40" ry="16" fill={glow} opacity="0.55" />}
+      <ellipse cx="0" cy="4" rx="28" ry="7" fill="#6B4A33" opacity="0.16" />
+      {glow && (
+        <g>
+          <ellipse cx="0" cy="-46" rx="34" ry="48" fill={glow} opacity="0.28" />
+          <ellipse cx="0" cy="2" rx="30" ry="8" fill={glow} opacity="0.45" />
+        </g>
+      )}
       <g className={motion === "none" ? undefined : motion === "walk" ? "paper-walk" : "paper-sway"}>
-        <rect x="-34" y="-112" width="68" height="112" rx="24" fill="#E8D6C0" />
-        <rect x="-2.2" y="-122" width="4.4" height="14" rx="2" fill={body} />
-        <circle cx="0" cy="-124" r="5.5" fill={head} stroke={body} strokeWidth="1.5" />
-        <rect x="-18" y="-30" width="12" height="26" rx="6" fill={body} />
-        <rect x="6" y="-30" width="12" height="26" rx="6" fill={body} />
-        <ellipse cx="-12" cy="-4" rx="9" ry="5" fill={body} />
-        <ellipse cx="12" cy="-4" rx="9" ry="5" fill={body} />
-        <path d="M-28 -68 C-32 -28 -22 -22 0 -22 C22 -22 32 -28 28 -68 Z" fill={body} />
-        <rect x="-14" y="-54" width="28" height="22" rx="6" fill={head} />
-        <circle cx="0" cy="-43" r="3.2" fill={body} />
-        <g className={motion === "type" ? "paper-type" : undefined}>
-          {pose === "wave" || pose === "done" ? (
-            <path d="M16 -58 C28 -78 36 -88 34 -70" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
-          ) : (
-            <path d="M18 -52 C30 -40 34 -28 26 -22" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
-          )}
-          {pose === "done" ? (
-            <path d="M-16 -58 C-30 -80 -38 -88 -32 -68" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
-          ) : (
-            <path d="M-18 -52 C-30 -40 -34 -28 -26 -22" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
+        <g fill="#E8D6C0">
+          <rect x={-1.7 - rim} y={-99 - rim} width={3.4 + rim * 2} height={12 + rim} rx="2" />
+          <circle cx="0" cy="-100" r={4.2 + rim * 0.6} />
+          <circle cx="-26" cy="-70" r={6.4 + rim} />
+          <circle cx="26" cy="-70" r={6.4 + rim} />
+          <rect x={-25 - rim} y={-90 - rim} width={50 + rim * 2} height={42 + rim * 2} rx={16 + rim} />
+          <path d={`M${-16 - rim} -50 C${-22 - rim} -36 ${-24 - rim} -24 ${-20 - rim} ${seated ? -2 : -18} H${20 + rim} C${24 + rim} -24 ${22 + rim} -36 ${16 + rim} -50 Z`} />
+          {!seated && (
+            <g>
+              <rect x={-16 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(-18 -11 -14)" : undefined} />
+              <rect x={6 - rim} y={-20 - rim} width={10 + rim * 2} height={16 + rim} rx="5" transform={stepping ? "rotate(16 11 -14)" : undefined} />
+              <ellipse cx="-11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(-4 1)" : undefined} />
+              <ellipse cx="11" cy="-3" rx={8 + rim} ry={4.2 + rim * 0.4} transform={stepping ? "translate(5 -1)" : undefined} />
+            </g>
           )}
         </g>
-        {carry && (
-          <g transform="translate(16 -34)">
-            <path d="M0 6 h26 v16 h-26 z" fill="#F7E7D5" stroke="#EBD9C4" />
-            <path d="M0 6 l13 8 l13 -8" fill="none" stroke="#EBD9C4" strokeWidth="1.4" />
+        {!seated && (
+          <g fill={body}>
+            <rect x="-16" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(-18 -11 -14)" : undefined} />
+            <rect x="6" y="-20" width="10" height="16" rx="5" transform={stepping ? "rotate(16 11 -14)" : undefined} />
+            <ellipse cx="-11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(-4 1)" : undefined} />
+            <ellipse cx="11" cy="-3" rx="8" ry="4.2" fill={body} transform={stepping ? "translate(5 -1)" : undefined} />
+            <path d="M-12 -16 H-6 M8 -16 H14" stroke={shade} strokeWidth="0.8" />
           </g>
         )}
-        {pose === "done" && (
-          <g transform="translate(28 -78)">
-            <rect width="16" height="18" rx="2" fill="#F7E7D5" stroke="#EBD9C4" />
-            <path d="M3 9 l3 3 l6 -7" fill="none" stroke="#6B4A33" strokeWidth="1.6" />
-          </g>
-        )}
-        <rect x="-30" y="-108" width="60" height="44" rx="16" fill={head} stroke="#EBD9C4" />
-        <circle cx="-30" cy="-86" r="7" fill={head} stroke={body} strokeWidth="1.4" />
-        <circle cx="30" cy="-86" r="7" fill={head} stroke={body} strokeWidth="1.4" />
-        <rect x="-21" y="-98" width="42" height="24" rx="8" fill="#4B585F" />
+        <path d={`M-16 -50 C-22 -36 -24 -24 -20 ${seated ? -2 : -18} H20 C24 -24 22 -36 16 -50 Z`} fill={body} />
+        <path d="M-14 -48 H14" stroke={shade} strokeWidth="0.8" opacity="0.8" />
+        <rect x="-9" y="-40" width="18" height="15" rx="4" fill={head} />
+        <rect x="-7" y="-38" width="14" height="11" rx="3" fill={body} opacity="0.28" />
+        <circle cx="0" cy="-32.5" r="2.3" fill={head} />
+        <rect x="-25" y="-90" width="50" height="42" rx="16" fill={head} />
+        <circle cx="-26" cy="-70" r="6.4" fill={head} />
+        <circle cx="26" cy="-70" r="6.4" fill={head} />
+        <rect x="-1.7" y="-99" width="3.4" height="12" rx="1.6" fill={body} />
+        <circle cx="0" cy="-100" r="4.2" fill={head} />
+        <rect x="-17" y="-84" width="34" height="22" rx="8" fill="#4B585F" />
         <Face pose={pose} />
+        <g className={motion === "type" ? "paper-type" : undefined}>
+          <Arms job={job} pose={pose} color={body} shade={shade} />
+        </g>
       </g>
+    </g>
+  );
+}
+
+function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: string; shade: string }) {
+  if (job === "carry") {
+    return (
+      <g>
+        <Limb d="M-16 -44 L-8 -34 L-2 -30" color={color} shade={shade} hand={[-2, -30]} />
+        <Limb d="M16 -44 L8 -34 L2 -30" color={color} shade={shade} hand={[2, -30]} />
+        <g transform="translate(-13 -40)">
+          <path d="M0 5 h26 v16 h-26 z" fill="#F7E7D5" />
+          <path d="M0 5 l13 8 l13 -8" fill="none" stroke="#C9B8A4" strokeWidth="1.2" />
+          <path d="M1 6 h24" stroke="#EBD9C4" strokeWidth="1" />
+        </g>
+      </g>
+    );
+  }
+  if (job === "point") {
+    return (
+      <g>
+        <Limb d="M-18 -44 L-30 -62 L-40 -80" color={color} shade={shade} hand={[-44, -86]} />
+        <Limb d="M16 -44 L22 -32 L24 -22" color={color} shade={shade} hand={[24, -20]} />
+      </g>
+    );
+  }
+  if (job === "wave" || (job === "stand" && pose === "wave")) {
+    return (
+      <g>
+        <Limb d="M-16 -44 L-22 -32 L-24 -22" color={color} shade={shade} hand={[-24, -20]} />
+        <Limb d="M18 -46 L30 -64 L38 -82" color={color} shade={shade} hand={[42, -88]} />
+      </g>
+    );
+  }
+  if (pose === "done") {
+    return (
+      <g>
+        <Limb d="M-16 -44 L-28 -64 L-34 -82" color={color} shade={shade} hand={[-36, -88]} />
+        <Limb d="M16 -44 L28 -64 L34 -82" color={color} shade={shade} hand={[38, -88]} />
+        <g transform="translate(40 -96)">
+          <rect width="14" height="16" rx="2" fill="#F7E7D5" stroke="#EBD9C4" />
+          <path d="M3 8 l3 3 l5 -6" fill="none" stroke="#6B4A33" strokeWidth="1.4" />
+        </g>
+      </g>
+    );
+  }
+  if (job === "sit" || pose === "work") {
+    return (
+      <g>
+        <Limb d="M-14 -42 L-6 -28 L2 -20" color={color} shade={shade} hand={[2, -18]} />
+        <Limb d="M14 -42 L6 -28 L-2 -20" color={color} shade={shade} hand={[-2, -18]} />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <Limb d="M-16 -44 L-22 -32 L-24 -22" color={color} shade={shade} hand={[-24, -20]} />
+      <Limb d="M16 -44 L22 -32 L24 -22" color={color} shade={shade} hand={[24, -20]} />
     </g>
   );
 }
