@@ -192,8 +192,10 @@ export function StageFrame({
               </span>
             ))}
           </div>
-          <button type="button" className="strip-open" onClick={() => setDetails(true)}>
-            Details
+          <button type="button" className="strip-open" aria-label="Details" onClick={() => setDetails(true)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M3 4.5h12M3 9h12M3 13.5h8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
       )}

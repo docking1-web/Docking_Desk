@@ -895,19 +895,33 @@ h2 {
   gap: 12px;
   overflow: hidden;
 }
-.strip-open { flex: 0 0 auto; }
+.strip-open {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .app.view-pop .strip { width: min(344px, calc(100% - 16px)); }
 .app.view-orb .strip { display: none; }
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
   min-height: 28px;
   padding: 0 2px;
   white-space: nowrap;
 }
 .pill-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -915,12 +929,15 @@ h2 {
   color: #f4f7fc;
 }
 .pill-meta {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 13px;
   color: #d5e2f5;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .pill-need {
+  flex: 0 0 auto;
   background: #ffc56a;
   color: #1a1204;
   border-radius: 999px;
@@ -965,6 +982,7 @@ h2 {
   color: #1a1204;
   border-color: #ffc56a;
 }
+.strip-open { padding: 0; }
 
 .ask-bubble {
   position: absolute;
