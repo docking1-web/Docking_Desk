@@ -6,7 +6,7 @@ import type { SceneProps } from "../present";
  * Original shapes only. Props stay plain.
  */
 function Fibres() {
-  return <rect width="1000" height="640" fill="url(#paper-fiber)" opacity="0.1" pointerEvents="none" />;
+  return <rect width="1000" height="640" fill="url(#paper-fiber)" opacity="0.06" pointerEvents="none" />;
 }
 
 function puff(cx: number, cy: number, rx: number, ry: number, n = 6): string {
@@ -184,7 +184,7 @@ function PaperBot({
         <path d={`M-16 -50 C-22 -36 -24 -28 -18 ${seated ? -16 : -18} H18 C24 -28 22 -36 16 -50 Z`} fill={body} />
         <path d="M-14 -48 H14" stroke={shade} strokeWidth="0.8" opacity="0.8" />
         <rect x="-9" y="-40" width="18" height="15" rx="4" fill={head} />
-        <rect x="-7" y="-38" width="14" height="11" rx="3" fill={body} opacity="0.28" />
+        <rect x="-7" y="-38" width="14" height="11" rx="3" fill={shade} />
         <circle cx="0" cy="-32.5" r="2.3" fill={head} />
         <rect x="-25" y="-90" width="50" height="42" rx="16" fill={head} />
         <circle cx="-26" cy="-70" r="6.4" fill={head} />
@@ -355,13 +355,13 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         <pattern id="paper-fiber" width="24" height="24" patternUnits="userSpaceOnUse">
           <path d="M1 5 h7 M12 3 h6 M4 14 h8 M15 12 h6 M8 21 h9 M18 19 h4" stroke="#6B4A33" strokeWidth="1.15" />
         </pattern>
-        <radialGradient id="room-light" cx="12%" cy="0%" r="68%">
-          <stop offset="0" stopColor="#FFF6E4" stopOpacity="0.72" />
-          <stop offset="62%" stopColor="#FFF6E4" stopOpacity="0" />
+        <radialGradient id="room-light" cx="8%" cy="0%" r="42%">
+          <stop offset="0" stopColor="#FFF6E4" stopOpacity="0.28" />
+          <stop offset="70%" stopColor="#FFF6E4" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="room-shade" cx="55%" cy="48%" r="68%">
-          <stop offset="52%" stopColor="#6B4A33" stopOpacity="0" />
-          <stop offset="100%" stopColor="#6B4A33" stopOpacity="0.34" />
+        <radialGradient id="room-shade" cx="50%" cy="46%" r="78%">
+          <stop offset="78%" stopColor="#6B4A33" stopOpacity="0" />
+          <stop offset="100%" stopColor="#6B4A33" stopOpacity="0.16" />
         </radialGradient>
         <radialGradient id="lamp-pool" cx="50%" cy="40%" r="50%">
           <stop offset="0" stopColor="#F6C08A" stopOpacity="0.85" />
@@ -371,7 +371,7 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
 
       <rect width="1000" height="640" fill="#F7E7D5" />
       <rect x="36" y="28" width="928" height="584" fill="#E0CDB9" />
-      <rect x="36" y="28" width="928" height="584" fill="url(#room-light)" />
+      <ellipse cx="120" cy="80" rx="280" ry="160" fill="url(#room-light)" />
 
       <Sheet d={puff(170, 128, 150, 52, 6)} fill="#F1E2D0" tone="#E4D3C0" />
       <Sheet d={puff(470, 96, 180, 54, 7)} fill="#F7E7D5" tone="#E4D3C0" />
