@@ -72,6 +72,16 @@ button, input { font: inherit; color: inherit; }
   --card: #1a2e22;
   --on-accent: #1a1408;
 }
+.app[data-theme="papercraft"] {
+  --bg: #e0cdb9;
+  --ink: #3a2a22;
+  --muted: #6b4a33;
+  --line: #c9a894;
+  --accent: #e18f69;
+  --accent-2: #a5a383;
+  --card: #f7e7d5;
+  --on-accent: #3a2a22;
+}
 .app[data-theme="brain"] {
   --bg: #12080c;
   --ink: #f6eef1;

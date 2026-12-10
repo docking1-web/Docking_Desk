@@ -39,7 +39,7 @@ export function App() {
       snap={snap}
       day={day}
       error={error}
-      theme={isThemeId(theme) ? theme : "wallstreet"}
+      theme={isThemeId(theme) ? theme : "papercraft"}
       onTheme={setTheme}
       reduced={reduced}
       popout={popout}

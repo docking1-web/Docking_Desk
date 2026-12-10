@@ -8,6 +8,7 @@ const ACCENT: Record<ThemeId, string> = {
   starship: "#5FB4E8",
   treehouse: "#A9D17A",
   brain: "#D9A441",
+  papercraft: "#E18F69",
 };
 
 export function OrbFace({ theme, needsYou }: { theme: ThemeId; needsYou: boolean }) {
