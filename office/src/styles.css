@@ -945,6 +945,15 @@ h2 {
   font-size: 12px;
   font-weight: 700;
 }
+.pill-need-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+  font-family: Outfit, "Segoe UI", sans-serif;
+}
+.app.view-pop .stage-summary,
+.app.popout .stage-summary { display: none; }
 .status-dot {
   width: 8px;
   height: 8px;
