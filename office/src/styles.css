@@ -1175,9 +1175,10 @@ h2 {
   .app.view-full .scene-raster {
     top: 72px;
     height: calc(100% - 72px);
+    container-type: inline-size;
   }
   .app.view-full .stage-summary {
-    top: calc(76px + 64vw);
+    top: calc(100cqi * 640 / 1000);
     bottom: auto;
   }
 }
