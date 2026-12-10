@@ -1163,11 +1163,13 @@ h2 {
 }
 
 @media (max-width: 900px) and (min-height: 700px) {
-  .app:not(.chrome-idle) .stage-summary {
-    bottom: calc(var(--dock-h, 180px) + 16px);
+  .app.view-full .scene-raster {
+    top: 72px;
+    height: calc(100% - 72px);
   }
-  .app:not(.chrome-idle).has-ask .stage-summary {
-    bottom: calc(var(--dock-h, 180px) + 78px);
+  .app.view-full .stage-summary {
+    top: calc(76px + 64vw);
+    bottom: auto;
   }
 }
 
