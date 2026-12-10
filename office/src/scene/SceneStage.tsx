@@ -3,6 +3,7 @@ import { ACTIVITY_LABEL } from "../feed/types";
 import { hideSvgLabels } from "../view/layout";
 import { useSceneBacking } from "../view/useBacking";
 import { OrbFace } from "./OrbFace";
+import { PapercraftOrb } from "./themes/Papercraft";
 import type { SceneView } from "./present";
 import { DESK_SKIN } from "./skin";
 import { sceneFor, THEMES, type ThemeId } from "./themes";
@@ -48,12 +49,16 @@ export const SceneStage = memo(function SceneStage({
     >
       <div className="scene-raster">
         {view === "orb" ? (
-          <OrbFace theme={theme} needsYou={needsYou} />
+          theme === "papercraft" ? (
+            <PapercraftOrb needsYou={needsYou} />
+          ) : (
+            <OrbFace theme={theme} needsYou={needsYou} />
+          )
         ) : (
           <svg
             className="scene-swap"
             viewBox="0 0 1000 640"
-            preserveAspectRatio="xMidYMid meet"
+            preserveAspectRatio={compact && view === "full" ? "xMidYMin meet" : "xMidYMid meet"}
             role="img"
             aria-label={`${name}. The agent is ${ACTIVITY_LABEL[activity]}.`}
           >
@@ -66,6 +71,7 @@ export const SceneStage = memo(function SceneStage({
               levels={levels}
               levelsTag={levelsTag}
               appearance={appearance}
+              view={view}
             />
           </svg>
         )}

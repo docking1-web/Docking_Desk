@@ -16,6 +16,8 @@ export interface SceneProps {
   /** Tag that belongs to `levels`, which can outlive the current task. */
   levelsTag?: string;
   appearance?: BotAppearance;
+  /** Full room, the 360×203 pop-out, or the round portrait. */
+  view?: "full" | "pop" | "orb";
 }
 
 export interface SceneView {

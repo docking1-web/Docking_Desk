@@ -48,10 +48,15 @@ export function StageFrame({
   const [view, setView] = useState<StageView>(() => initialView(popout));
   const [details, setDetails] = useState(false);
   const [orbSheet, setOrbSheet] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const scene = presentWorld(snap.world);
   const current = day ? eventAt(day.events, snap.minute) : null;
   const ask = scene ? snap.world.bots[scene.botId]?.ask : undefined;
   const choices = ask?.choices ?? [];
+  const popAsk = popout || view === "pop";
+  useEffect(() => {
+    if (!popAsk || choices.length === 0) setAskOpen(false);
+  }, [popAsk, choices.length]);
   const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
   const hideChrome = snap.playing || snap.mode === "live" || view !== "full" || fullscreen.active || popout;
   const quietDock = dockStartsHidden(view, popout);
@@ -145,7 +150,7 @@ export function StageFrame({
               onOrbTap={view === "orb" && choices.length > 0 && !orbSheet ? () => setOrbSheet(true) : undefined}
             />
           )}
-          {view !== "orb" && choices.length > 0 && ask && (
+          {view !== "orb" && choices.length > 0 && ask && (!popAsk || askOpen) && (
             <div className="ask-bubble" role="group" aria-label={ask.question}>
               <p>{ask.question}</p>
               {choices.map((choice) => (
@@ -188,12 +193,27 @@ export function StageFrame({
                 <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
                 <span className="pill-name">{bot.name || bot.id}</span>
                 <span className="pill-meta">{ACTIVITY_LABEL[activityFromBot(bot)]}</span>
-                {bot.needsHuman && (bot.ask?.choices?.length ?? 0) > 0 && <span className="pill-need">Needs you</span>}
+                {bot.needsHuman && (bot.ask?.choices?.length ?? 0) > 0 && (
+                  popAsk ? (
+                    <button
+                      type="button"
+                      className="pill-need pill-need-btn"
+                      aria-expanded={askOpen}
+                      onClick={() => setAskOpen((open) => !open)}
+                    >
+                      Needs you
+                    </button>
+                  ) : (
+                    <span className="pill-need">Needs you</span>
+                  )
+                )}
               </span>
             ))}
           </div>
-          <button type="button" className="strip-open" onClick={() => setDetails(true)}>
-            Details
+          <button type="button" className="strip-open" aria-label="Details" onClick={() => setDetails(true)}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M3 4.5h12M3 9h12M3 13.5h8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
       )}
