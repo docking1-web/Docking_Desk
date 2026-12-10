@@ -82,6 +82,12 @@ button, input { font: inherit; color: inherit; }
   --card: #f7e7d5;
   --on-accent: #3a2a22;
 }
+.app[data-theme="papercraft"].view-orb .stage {
+  box-shadow: 0 10px 24px rgba(107, 74, 51, 0.28);
+}
+.app[data-theme="papercraft"].view-orb .stage.needs-you {
+  box-shadow: 0 0 18px 4px rgba(255, 197, 106, 0.75);
+}
 .app[data-theme="brain"] {
   --bg: #12080c;
   --ink: #f6eef1;

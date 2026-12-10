@@ -70,6 +70,7 @@ function PaperBot({
   const glow = pose === "wave" ? "#FFC56A" : pose === "done" ? "#A8C48E" : "";
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <ellipse cx="0" cy="2" rx="32" ry="8" fill="#6B4A33" opacity="0.16" />
       {glow && <ellipse cx="0" cy="-8" rx="40" ry="16" fill={glow} opacity="0.55" />}
       <g className={motion === "none" ? undefined : motion === "walk" ? "paper-walk" : "paper-sway"}>
         <rect x="-34" y="-112" width="68" height="112" rx="24" fill="#E8D6C0" />
@@ -236,7 +237,7 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
         <path d="M860 500 C960 450 1000 520 980 610 C920 560 880 560 860 500 Z" fill="#A5A383" stroke="#EBD9C4" />
       </g>
 
-      <g filter={SHADOW}>
+      <g>
         <PaperBot
           x={230}
           y={500}
