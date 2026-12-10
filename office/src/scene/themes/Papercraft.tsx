@@ -218,7 +218,7 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
   if (job === "point") {
     return (
       <g>
-        <Limb d="M-16 -42 L-32 -54 L-26 -72" color={color} shade={shade} hand={[-24, -80]} mitt={7} />
+        <Limb d="M-14 -40 L-28 -46 L-34 -58" color={color} shade={shade} hand={[-36, -62]} mitt={7.4} />
         <Limb d="M16 -44 L22 -32 L24 -22" color={color} shade={shade} hand={[24, -20]} />
       </g>
     );
