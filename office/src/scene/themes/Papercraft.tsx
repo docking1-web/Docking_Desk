@@ -1,3 +1,4 @@
+import type { Activity } from "../../feed/types";
 import type { SceneProps } from "../present";
 
 /**
@@ -12,7 +13,107 @@ function Fibres() {
   );
 }
 
-export function Papercraft(_props: SceneProps) {
+type Pose = "idle" | "work" | "wave" | "done";
+
+function poseFor(activity: Activity, needsYou: boolean): Pose {
+  if (needsYou) return "wave";
+  if (activity === "sleeping" || activity === "idle") return "idle";
+  if (activity === "grading") return "done";
+  return "work";
+}
+
+function Face({ pose }: { pose: Pose }) {
+  if (pose === "idle") {
+    return (
+      <g fill="none" stroke="#F4E2C6" strokeWidth="2.2" strokeLinecap="round">
+        <path d="M-12 -78 q6 5 12 0" />
+        <path d="M6 -78 q6 5 12 0" />
+        <path d="M-6 -68 q6 4 12 0" />
+      </g>
+    );
+  }
+  if (pose === "done") {
+    return (
+      <g fill="none" stroke="#F4E2C6" strokeWidth="2.2" strokeLinecap="round">
+        <path d="M-14 -80 q6 -6 12 0" />
+        <path d="M4 -80 q6 -6 12 0" />
+        <path d="M-8 -66 q8 7 16 0" />
+      </g>
+    );
+  }
+  return (
+    <g fill="#F4E2C6">
+      <ellipse cx="-8" cy="-78" rx="3.2" ry={pose === "work" ? 4.2 : 3.4} />
+      <ellipse cx="10" cy="-78" rx="3.2" ry={pose === "work" ? 4.2 : 3.4} />
+      <path d="M-6 -68 q6 4 12 0" fill="none" stroke="#F4E2C6" strokeWidth="2" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function PaperBot({
+  x,
+  y,
+  scale,
+  body,
+  head,
+  pose,
+  motion,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  body: string;
+  head: string;
+  pose: Pose;
+  motion: "sway" | "type" | "walk" | "none";
+}) {
+  const glow = pose === "wave" ? "#FFC56A" : pose === "done" ? "#A8C48E" : "";
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      {glow && <ellipse cx="0" cy="-8" rx="40" ry="16" fill={glow} opacity="0.55" />}
+      <g className={motion === "none" ? undefined : motion === "walk" ? "paper-walk" : "paper-sway"}>
+        <rect x="-34" y="-112" width="68" height="112" rx="24" fill="#E8D6C0" />
+        <rect x="-2.2" y="-122" width="4.4" height="14" rx="2" fill={body} />
+        <circle cx="0" cy="-124" r="5.5" fill={head} stroke={body} strokeWidth="1.5" />
+        <rect x="-18" y="-30" width="12" height="26" rx="6" fill={body} />
+        <rect x="6" y="-30" width="12" height="26" rx="6" fill={body} />
+        <ellipse cx="-12" cy="-4" rx="9" ry="5" fill={body} />
+        <ellipse cx="12" cy="-4" rx="9" ry="5" fill={body} />
+        <path d="M-28 -68 C-32 -28 -22 -22 0 -22 C22 -22 32 -28 28 -68 Z" fill={body} />
+        <rect x="-14" y="-54" width="28" height="22" rx="6" fill={head} />
+        <circle cx="0" cy="-43" r="3.2" fill={body} />
+        <g className={motion === "type" ? "paper-type" : undefined}>
+          {pose === "wave" || pose === "done" ? (
+            <path d="M16 -58 C28 -78 36 -88 34 -70" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
+          ) : (
+            <path d="M18 -52 C30 -40 34 -28 26 -22" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
+          )}
+          {pose === "done" ? (
+            <path d="M-16 -58 C-30 -80 -38 -88 -32 -68" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
+          ) : (
+            <path d="M-18 -52 C-30 -40 -34 -28 -26 -22" fill="none" stroke={body} strokeWidth="8" strokeLinecap="round" />
+          )}
+        </g>
+        {pose === "done" && (
+          <g transform="translate(28 -78)">
+            <rect width="16" height="18" rx="2" fill="#F7E7D5" stroke="#EBD9C4" />
+            <path d="M3 9 l3 3 l6 -7" fill="none" stroke="#6B4A33" strokeWidth="1.6" />
+          </g>
+        )}
+        <rect x="-30" y="-108" width="60" height="44" rx="16" fill={head} stroke="#EBD9C4" />
+        <circle cx="-30" cy="-86" r="7" fill={head} stroke={body} strokeWidth="1.4" />
+        <circle cx="30" cy="-86" r="7" fill={head} stroke={body} strokeWidth="1.4" />
+        <rect x="-21" y="-98" width="42" height="24" rx="8" fill="#4B585F" />
+        <Face pose={pose} />
+      </g>
+    </g>
+  );
+}
+
+export function Papercraft({ activity, needsYou, reduced }: SceneProps) {
+  const pose = poseFor(activity, needsYou);
+  const quiet = pose === "idle";
+  const motion = reduced ? "none" : "sway";
   return (
     <g>
       <defs>
@@ -84,6 +185,49 @@ export function Papercraft(_props: SceneProps) {
       <g filter={SHADOW}>
         <path d="M20 520 C120 470 200 500 40 600 Z" fill="#BCAEB0" stroke="#EBD9C4" />
         <path d="M860 500 C960 450 1000 520 980 610 C920 560 880 560 860 500 Z" fill="#A5A383" stroke="#EBD9C4" />
+      </g>
+
+      <g filter={SHADOW}>
+        <PaperBot
+          x={230}
+          y={500}
+          scale={2.35}
+          body="#E18F69"
+          head="#F3BE9C"
+          pose={pose}
+          motion={reduced ? "none" : pose === "work" ? "type" : motion}
+        />
+        <PaperBot
+          x={520}
+          y={505}
+          scale={2.45}
+          body="#667A80"
+          head="#AEC4D3"
+          pose={quiet ? "idle" : "work"}
+          motion={reduced || quiet ? "none" : "walk"}
+        />
+        <PaperBot
+          x={760}
+          y={498}
+          scale={2.3}
+          body="#A5A383"
+          head="#D9D7A8"
+          pose={quiet ? "idle" : pose === "done" ? "done" : "wave"}
+          motion={reduced || quiet ? "none" : "sway"}
+        />
+        {needsYou && (
+          <g>
+            <path d="M150 250 h150 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-70 l-16 18 v-18 h-64 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
+            <rect x="168" y="266" width="52" height="28" rx="14" fill="#EEAF87" />
+            <rect x="228" y="266" width="52" height="28" rx="14" fill="#D8CBD0" />
+            <text x="194" y="285" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
+              Yes
+            </text>
+            <text x="254" y="285" textAnchor="middle" fill="#3A2A22" fontSize="14" fontFamily="Outfit, sans-serif">
+              No
+            </text>
+          </g>
+        )}
       </g>
 
       <Fibres />
