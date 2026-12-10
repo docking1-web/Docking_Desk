@@ -262,22 +262,40 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
 export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
   return (
     <svg className="orb-face" viewBox="0 0 120 120" role="img" aria-label={needsYou ? "Needs you" : "Bot"}>
-      <circle cx="60" cy="60" r="52" fill="#F7E7D5" />
-      <circle cx="60" cy="60" r="46" fill="#F1E2D0" />
-      <g transform="translate(60 78) scale(0.72)">
-        <rect x="-2" y="-78" width="4" height="12" rx="2" fill="#E18F69" />
-        <circle cx="0" cy="-80" r="5" fill="#F3BE9C" stroke="#E18F69" />
-        <rect x="-28" y="-64" width="56" height="40" rx="16" fill="#F3BE9C" />
-        <circle cx="-28" cy="-44" r="6" fill="#F3BE9C" stroke="#E18F69" />
-        <circle cx="28" cy="-44" r="6" fill="#F3BE9C" stroke="#E18F69" />
-        <rect x="-20" y="-54" width="40" height="22" rx="8" fill="#4B585F" />
-        <circle cx="-8" cy="-44" r="2.6" fill="#F4E2C6" />
-        <circle cx="8" cy="-44" r="2.6" fill="#F4E2C6" />
-        <path d="M-6 -36 q6 4 12 0" fill="none" stroke="#F4E2C6" strokeWidth="2" strokeLinecap="round" />
-        <path d="M-24 -20 C-28 8 -16 16 0 16 C16 16 28 8 24 -20 Z" fill="#E18F69" />
+      <circle cx="60" cy="60" r="64" fill="#F7E7D5" />
+      <circle cx="60" cy="60" r="50" fill="#F1E2D0" />
+      <g transform="translate(60 112) scale(1.18)">
+        <g fill="#E8D6C0">
+          <path d="M-36 -18 C-40 -30 -22 -36 0 -34 C22 -36 40 -30 36 -18 C28 -8 16 -4 0 -4 C-16 -4 -28 -8 -36 -18 Z" />
+          <circle cx="-30" cy="-22" r="7" />
+          <circle cx="30" cy="-22" r="7" />
+          <rect x="-27" y="-78" width="54" height="46" rx="16" />
+          <circle cx="-28" cy="-56" r="8" />
+          <circle cx="28" cy="-56" r="8" />
+          <rect x="-2" y="-86" width="4" height="12" rx="2" />
+          <circle cx="0" cy="-88" r="5" />
+        </g>
+        <path d="M-32 -16 C-36 -28 -20 -32 0 -30 C20 -32 36 -28 32 -16 C24 -8 14 -4 0 -4 C-14 -4 -24 -8 -32 -16 Z" fill="#E18F69" />
+        <rect x="-8" y="-22" width="16" height="12" rx="3" fill="#F3BE9C" />
+        <circle cx="0" cy="-16" r="2" fill="#E18F69" />
+        <rect x="-24" y="-74" width="48" height="40" rx="14" fill="#F3BE9C" />
+        <circle cx="-26" cy="-54" r="6.5" fill="#F3BE9C" />
+        <circle cx="26" cy="-54" r="6.5" fill="#F3BE9C" />
+        <rect x="-1.6" y="-84" width="3.2" height="12" rx="1.5" fill="#E18F69" />
+        <circle cx="0" cy="-86" r="4.2" fill="#F3BE9C" />
+        <rect x="-16" y="-68" width="32" height="20" rx="7" fill="#4B585F" />
+        <circle cx="-7" cy="-60" r="2.6" fill="#F4E2C6" />
+        <circle cx="7" cy="-60" r="2.6" fill="#F4E2C6" />
+        <path d="M-5 -52 q5 4 10 0" fill="none" stroke="#F4E2C6" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M-24 -40 L-32 -34 L-36 -26" fill="none" stroke="#E8D6C0" strokeWidth="9" strokeLinecap="round" />
+        <path d="M-24 -40 L-32 -34 L-36 -26" fill="none" stroke="#E18F69" strokeWidth="5.5" strokeLinecap="round" />
+        <circle cx="-36" cy="-26" r="4.2" fill="#E18F69" stroke="#E8D6C0" strokeWidth="1.6" />
+        <path d="M24 -40 L32 -34 L36 -26" fill="none" stroke="#E8D6C0" strokeWidth="9" strokeLinecap="round" />
+        <path d="M24 -40 L32 -34 L36 -26" fill="none" stroke="#E18F69" strokeWidth="5.5" strokeLinecap="round" />
+        <circle cx="36" cy="-26" r="4.2" fill="#E18F69" stroke="#E8D6C0" strokeWidth="1.6" />
       </g>
       {needsYou && (
-        <circle className="orb-ring" cx="60" cy="60" r="56" fill="none" stroke="#FFC56A" strokeWidth="4" />
+        <circle className="orb-ring" cx="60" cy="60" r="54" fill="none" stroke="#FFC56A" strokeWidth="5" />
       )}
     </svg>
   );
@@ -286,29 +304,48 @@ export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
 export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
   const pose = poseFor(activity, needsYou);
   const quiet = pose === "idle";
-  const motion = reduced ? "none" : "sway";
   if (view === "pop") {
     return (
       <g>
         <rect width="1000" height="640" fill="#F7E7D5" />
-        <rect x="16" y="14" width="968" height="612" rx="10" fill="#E0CDB9" />
-        <ellipse cx="220" cy="210" rx="180" ry="70" fill="#E2B591" />
-        <ellipse cx="560" cy="180" rx="200" ry="80" fill="#BCAEB0" />
-        <ellipse cx="820" cy="220" rx="170" ry="70" fill="#A5A383" />
-        <rect x="16" y="430" width="968" height="180" fill="#C9A894" />
-        <ellipse cx="620" cy="500" rx="160" ry="36" fill="#BDB591" />
-        <rect x="150" y="400" width="150" height="12" rx="2" fill="#E8D6C0" />
-        <rect x="168" y="412" width="10" height="36" fill="#C9A894" />
-        <rect x="272" y="412" width="10" height="36" fill="#C9A894" />
-        <PaperBot x={230} y={500} scale={2.7} body="#E18F69" head="#F3BE9C" pose={pose} motion={reduced ? "none" : pose === "work" ? "type" : motion} />
-        <PaperBot x={700} y={510} scale={2.9} body="#A5A383" head="#D9D7A8" pose={quiet ? "idle" : "wave"} motion={reduced || quiet ? "none" : "sway"} />
+        <rect x="18" y="16" width="964" height="608" fill="#E0CDB9" />
+        <Sheet d={puff(210, 230, 190, 78, 7)} fill="#E2B591" tone="#C99770" />
+        <Sheet d={puff(560, 190, 210, 84, 7)} fill="#BCAEB0" tone="#A8989C" />
+        <Sheet d={puff(840, 240, 170, 72, 7)} fill="#A5A383" tone="#8E8C6C" />
+        <rect x="18" y="430" width="964" height="180" fill="#C9A894" />
+        <ellipse cx="620" cy="520" rx="150" ry="40" fill="#BDB591" />
+        <Card x={120} y={430} w={210} h={14} fill="#C9A894" tone="#B8927C" />
+        <rect x="148" y="444" width="10" height="40" fill="#B8927C" />
+        <rect x="292" y="444" width="10" height="40" fill="#B8927C" />
+        <Card x={168} y={414} w={70} h={14} fill="#E8D6C0" tone="#C9A894" rx={3} />
+        <PaperBot
+          x={230}
+          y={448}
+          scale={2.7}
+          body="#E18F69"
+          head="#F3BE9C"
+          pose={pose === "idle" ? "idle" : pose}
+          intent="sit"
+          motion={reduced || pose === "idle" || pose === "done" ? "none" : "type"}
+        />
+        <PaperBot
+          x={720}
+          y={545}
+          scale={3}
+          body="#A5A383"
+          head="#D9D7A8"
+          pose={quiet ? "idle" : "wave"}
+          intent={quiet ? "stand" : "wave"}
+          motion={reduced || quiet ? "none" : "sway"}
+        />
         {needsYou && (
           <g>
-            <path d="M90 150 h160 a14 14 0 0 1 14 14 v32 a14 14 0 0 1 -14 14 h-80 l-14 16 v-16 h-66 a14 14 0 0 1 -14 -14 v-32 a14 14 0 0 1 14 -14 z" fill="#EFE0CE" stroke="#EBD9C4" />
-            <rect x="112" y="164" width="48" height="24" rx="12" fill="#EEAF87" />
-            <rect x="168" y="164" width="48" height="24" rx="12" fill="#D8CBD0" />
+            <path d="M250 150 h170 a16 16 0 0 1 16 16 v36 a16 16 0 0 1 -16 16 h-80 l-18 18 v-18 h-72 a16 16 0 0 1 -16 -16 v-36 a16 16 0 0 1 16 -16 z" fill="#EFE0CE" stroke="#EBD9C4" />
+            <rect x="272" y="164" width="58" height="28" rx="14" fill="#EEAF87" />
+            <rect x="340" y="164" width="58" height="28" rx="14" fill="#D8CBD0" />
           </g>
         )}
+        <rect x="10" y="8" width="980" height="624" rx="18" fill="none" stroke="#F7E7D5" strokeWidth="18" />
       </g>
     );
   }
