@@ -1,5 +1,7 @@
 import type { Activity } from "../../feed/types";
 import type { SceneProps } from "../present";
+import { PaintedOrb, PaintedScene, paintedOrbReady } from "./PaintedScene";
+import { botReady, usePaintedPack } from "./paintedPack";
 
 /**
  * Cut-paper workshop. One soft shadow per layer, one shared fibre tile.
@@ -260,6 +262,8 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
 }
 
 export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
+  const pack = usePaintedPack();
+  if (pack && paintedOrbReady(pack.ok)) return <PaintedOrb needsYou={needsYou} />;
   return (
     <svg className="orb-face" viewBox="0 0 120 120" role="img" aria-label={needsYou ? "Needs you" : "Bot"}>
       <circle cx="60" cy="60" r="64" fill="#F7E7D5" />
@@ -299,7 +303,19 @@ export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
   );
 }
 
-export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
+export function Papercraft(props: SceneProps) {
+  const pack = usePaintedPack();
+  if (pack && botReady(pack, "coral") && layerReadySafe(pack.ok)) {
+    return <PaintedScene {...props} packOk={pack.ok} />;
+  }
+  return <VectorPapercraft {...props} />;
+}
+
+function layerReadySafe(ok: ReadonlySet<string>): boolean {
+  return ok.has("bg-1-wall-sky-hills.webp");
+}
+
+function VectorPapercraft({ activity, needsYou, reduced, view }: SceneProps) {
   const pose = poseFor(activity, needsYou);
   const quiet = pose === "idle";
   if (view === "pop") {
