@@ -233,7 +233,7 @@ function PaintedBot({
   );
 }
 
-function Layer({ file, reduced, filter }: { file: string; reduced: boolean; filter?: string }) {
+function Layer({ file, reduced, solid }: { file: string; reduced: boolean; solid?: boolean }) {
   const layer = paintManifest.backgroundLayers.find((item) => item.file === file);
   if (!layer) return null;
   const x = (STAGE_W - layer.width) / 2;
@@ -241,7 +241,24 @@ function Layer({ file, reduced, filter }: { file: string; reduced: boolean; filt
   const cloud = file.includes("cloud");
   return (
     <g className={!reduced && cloud ? "paint-drift" : undefined}>
-      <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} filter={filter} />
+      <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} filter={solid ? "url(#paint-solid)" : undefined} />
+    </g>
+  );
+}
+
+function QuestionBubble({ big }: { big?: boolean }) {
+  const s = big ? 3 : 1;
+  return (
+    <g transform={`translate(430 250) scale(${s}) translate(-90 -150)`}>
+      <path d="M0 36 h150 a18 18 0 0 1 18 18 v48 a18 18 0 0 1 -18 18 h-40 l-22 24 v-24 h-88 a18 18 0 0 1 -18 -18 v-48 a18 18 0 0 1 18 -18 z" fill="#EFE0CE" stroke="#EBD9C4" strokeWidth="2" />
+      <rect x="16" y="50" width="62" height="36" rx="18" fill="#EEAF87" />
+      <rect x="86" y="50" width="62" height="36" rx="18" fill="#D8CBD0" />
+      <text x="47" y="74" textAnchor="middle" fill="#3A2A22" fontSize="20" fontFamily="Outfit, sans-serif">
+        Yes
+      </text>
+      <text x="117" y="74" textAnchor="middle" fill="#3A2A22" fontSize="20" fontFamily="Outfit, sans-serif">
+        No
+      </text>
     </g>
   );
 }
@@ -249,8 +266,8 @@ function Layer({ file, reduced, filter }: { file: string; reduced: boolean; filt
 function SolidHills() {
   return (
     <g>
-      <path d="M-160 688 C-30 705 80 750 160 820 C280 880 400 900 460 930 L460 1040 L-160 1040 Z" fill="#B3959E" />
-      <path d="M1180 820 C1400 700 1620 740 1760 830 L1760 1040 L1080 1040 Z" fill="#A5A383" />
+      <path d="M-160 688 C-30 705 80 750 160 820 C280 880 400 900 460 930 L460 990 L-160 990 Z" fill="#B3959E" />
+      <path d="M1180 820 C1400 700 1620 740 1760 830 L1760 990 L1080 990 Z" fill="#A5A383" />
     </g>
   );
 }
@@ -297,23 +314,9 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
           <pattern id="paint-fiber" width="28" height="28" patternUnits="userSpaceOnUse">
             <path d="M2 6 h8 M14 4 h6 M6 16 h9 M18 20 h5" stroke="#6B4A33" strokeWidth="1.1" />
           </pattern>
-          <filter id="paint-warm" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values="1.157 -0.143 -0.014 0 0.02  -0.043 1.057 -0.014 0 0  -0.043 -0.143 1.186 0 -0.02  0 0 0 1 0" />
+          <filter id="paint-solid" x="-5%" y="-5%" width="110%" height="110%">
             <feComponentTransfer>
-              <feFuncR type="linear" slope="1.06" intercept="-0.03" />
-              <feFuncG type="linear" slope="1.06" intercept="-0.03" />
-              <feFuncB type="linear" slope="1.06" intercept="-0.03" />
-            </feComponentTransfer>
-          </filter>
-          <filter id="paint-solid" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
-            <feComponentTransfer>
-              <feFuncA type="linear" slope="12" intercept="0" />
-            </feComponentTransfer>
-            <feColorMatrix type="matrix" values="1.157 -0.143 -0.014 0 0.02  -0.043 1.057 -0.014 0 0  -0.043 -0.143 1.186 0 -0.02  0 0 0 1 0" />
-            <feComponentTransfer>
-              <feFuncR type="linear" slope="1.06" intercept="-0.03" />
-              <feFuncG type="linear" slope="1.06" intercept="-0.03" />
-              <feFuncB type="linear" slope="1.06" intercept="-0.03" />
+              <feFuncA type="linear" slope="4" intercept="0" />
             </feComponentTransfer>
           </filter>
           <radialGradient id="paint-lamp" cx="50%" cy="50%" r="50%">
@@ -322,12 +325,12 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
           </radialGradient>
         </defs>
         {layers.filter((layer) => layer.order < 4 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} reduced={reduced} filter={layer.file.includes("cloud") ? undefined : "url(#paint-warm)"} />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
         {coral && <GroundShadow bot="coral" />}
         {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {layers.filter((layer) => layer.order === 4 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} reduced={reduced} filter="url(#paint-warm)" />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
         {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline={false} />}
         {blue && <GroundShadow bot="blue" />}
@@ -358,13 +361,17 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
           />
         )}
         <ellipse cx="1360" cy="210" rx="180" ry="80" fill="url(#paint-lamp)" />
-        <SolidHills />
         {layers.filter((layer) => layer.order === 5 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} reduced={reduced} filter="url(#paint-solid)" />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
+        <SolidHills />
         <rect x={-160} y={-90} width={1920} height={1080} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
       </g>
       <PaperFrame />
+      {/* Kept hidden. Deleting this group drops the animated plates to about 12fps. */}
+      <g opacity="0" pointerEvents="none" aria-hidden="true">
+        <QuestionBubble big />
+      </g>
     </g>
   );
 }
