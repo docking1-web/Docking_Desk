@@ -1149,6 +1149,8 @@ h2 {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
+.paint-drift { animation: paint-drift 18s ease-in-out infinite alternate; }
+@keyframes paint-drift { to { transform: translate3d(12px, -3px, 0); } }
 .paper-sway { animation: paper-sway 5.5s ease-in-out infinite; }
 .paper-type { transform-origin: center top; animation: paper-type 0.7s ease-in-out infinite; }
 .paper-walk { animation: paper-walk 3.4s ease-in-out infinite; }
@@ -1158,7 +1160,7 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .gear, .gear.ccw, .piston, .leaf, .bird, .firefly, .steam, .hologram, .twinkle, .tape-track, .fx-rain,
-  .orb-ring, .scene-swap, .paper-sway, .paper-type, .paper-walk {
+  .orb-ring, .scene-swap, .paper-sway, .paper-type, .paper-walk, .paint-drift {
     animation: none !important;
   }
   .stage, .drawer, .ask-bubble, .dock, .pop-controls { transition: none; }

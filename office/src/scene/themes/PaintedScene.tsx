@@ -92,15 +92,11 @@ function PartSprite({
   part,
   outline,
   angle,
-  reduced,
-  wobble,
 }: {
   bot: BotName;
   part: PartName;
   outline: boolean;
   angle: number;
-  reduced: boolean;
-  wobble: "type" | "step" | "none";
 }) {
   const spec = paintManifest.bots[bot];
   const info = spec.parts[part];
@@ -109,15 +105,9 @@ function PartSprite({
   const ax = spec.suggestedPlacement.centreX + info.anchorFromBodyOrigin[0] * scale;
   const ay = originY + info.anchorFromBodyOrigin[1] * scale;
   const file = outline ? info.outlineFile : info.file;
-  const spin = wobble === "type" ? `${angle};${angle + 6};${angle}` : wobble === "step" ? `${angle - 8};${angle + 8};${angle - 8}` : "";
   return (
-    <g transform={`translate(${ax} ${ay})`}>
-      <g transform={`rotate(${angle})`}>
-        {!reduced && spin && (
-          <animateTransform attributeName="transform" type="rotate" values={spin} dur={wobble === "type" ? "0.7s" : "1.2s"} repeatCount="indefinite" />
-        )}
-        <image href={paintUrl(file)} x={-info.pivot[0] * scale} y={-info.pivot[1] * scale} width={info.width * scale} height={info.height * scale} />
-      </g>
+    <g transform={`translate(${ax} ${ay}) rotate(${angle})`}>
+      <image href={paintUrl(file)} x={-info.pivot[0] * scale} y={-info.pivot[1] * scale} width={info.width * scale} height={info.height * scale} />
     </g>
   );
 }
@@ -127,38 +117,25 @@ function PaintedBot({
   parts,
   pose,
   view,
-  reduced,
   withOutline,
 }: {
   bot: BotName;
   parts: PartName[];
   pose: Pose;
   view: SceneProps["view"];
-  reduced: boolean;
   withOutline: boolean;
 }) {
   const angles = armAngles(bot, pose, view);
-  const walking = bot === "blue" && pose !== "idle" && pose !== "done";
   const ordered = [...parts].sort((a, b) => paintManifest.bots[bot].parts[a].z - paintManifest.bots[bot].parts[b].z);
   if (bot === "sage") {
     ordered.sort((a, b) => Number(a.startsWith("arm")) - Number(b.startsWith("arm")));
   }
   const skipOutline = (part: PartName) => bot === "coral" && part.startsWith("arm");
-  const sprite = (part: PartName, outline: boolean) => {
-    const wobble = outline
-      ? "none"
-      : part.startsWith("arm") && bot === "coral" && pose !== "idle" && pose !== "done"
-        ? "type"
-        : part.startsWith("leg") && walking
-          ? "step"
-          : "none";
-    return <PartSprite key={`${bot}-${part}-${outline ? "o" : "c"}`} bot={bot} part={part} outline={outline} angle={angles[part]} reduced={reduced} wobble={wobble} />;
-  };
+  const sprite = (part: PartName, outline: boolean) => (
+    <PartSprite key={`${bot}-${part}-${outline ? "o" : "c"}`} bot={bot} part={part} outline={outline} angle={angles[part]} />
+  );
   return (
     <g>
-      {!reduced && walking && (
-        <animateTransform attributeName="transform" type="translate" values="-14 0;14 0;-14 0" dur="2.6s" repeatCount="indefinite" />
-      )}
       {withOutline && ordered.filter((part) => !skipOutline(part)).map((part) => sprite(part, true))}
       {ordered.map((part) => sprite(part, false))}
       {parts.includes("head") && <FaceMark bot={bot} pose={pose} />}
@@ -166,30 +143,15 @@ function PaintedBot({
   );
 }
 
-function Layer({ file, depth, shift, reduced }: { file: string; depth: number; shift: number; reduced: boolean }) {
+function Layer({ file, reduced }: { file: string; reduced: boolean }) {
   const layer = paintManifest.backgroundLayers.find((item) => item.file === file);
   if (!layer) return null;
   const x = (STAGE_W - layer.width) / 2;
   const y = (STAGE_H - layer.height) / 2;
-  const drift = depth < 0.2 ? shift * 0.35 : shift;
   const cloud = file.includes("cloud");
   return (
-    <g>
-      {layer.order > 1 && (
-        <image href={paintUrl(file)} x={x + 8} y={y + 12} width={layer.width} height={layer.height} opacity={0.18} />
-      )}
-      <g>
-        {!reduced && (
-          <animateTransform
-            attributeName="transform"
-            type="translate"
-            values={`0 0; ${cloud ? drift * 1.4 : drift * 0.35} ${-drift * 0.25}; 0 0`}
-            dur={`${16 + depth * 10}s`}
-            repeatCount="indefinite"
-          />
-        )}
-        <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} />
-      </g>
+    <g className={!reduced && cloud ? "paint-drift" : undefined}>
+      <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} />
     </g>
   );
 }
@@ -233,14 +195,14 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
           </radialGradient>
         </defs>
         {layers.filter((layer) => layer.order < 4 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} depth={layer.parallaxDepth} shift={layer.maxShiftStagePx} reduced={reduced} />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
-        {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} withOutline />}
         {layers.filter((layer) => layer.order === 4 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} depth={layer.parallaxDepth} shift={layer.maxShiftStagePx} reduced={reduced} />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
-        {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline={false} />}
-        {blue && <PaintedBot bot="blue" parts={["legL", "legR", "body", "armL", "armR", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} withOutline={false} />}
+        {blue && <PaintedBot bot="blue" parts={["legL", "legR", "body", "armL", "armR", "head"]} pose={pose} view={view} withOutline />}
         {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && (
           <image
             href={paintUrl(envelope.file)}
@@ -257,13 +219,12 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
             parts={["legL", "legR", "body", "armL", "armR", "head"]}
             pose={pose === "wave" && view !== "pop" ? "work" : pose}
             view={view}
-            reduced={reduced}
             withOutline
           />
         )}
         <ellipse cx="1360" cy="210" rx="180" ry="80" fill="url(#paint-lamp)" />
         {layers.filter((layer) => layer.order === 5 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} depth={layer.parallaxDepth} shift={layer.maxShiftStagePx} reduced={reduced} />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
         <rect width={STAGE_W} height={STAGE_H} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
       </g>
@@ -294,7 +255,7 @@ export function PaintedOrb({ needsYou }: { needsYou: boolean }) {
       </clipPath>
       <g clipPath="url(#paint-orb-clip)">
         <svg x="6" y="6" width="108" height="108" viewBox={`${vx} ${vy} ${vw} ${vh}`} preserveAspectRatio="xMidYMid slice">
-          <PaintedBot bot="coral" parts={["body", "head"]} pose={needsYou ? "wave" : "work"} view="full" reduced withOutline />
+          <PaintedBot bot="coral" parts={["body", "head"]} pose={needsYou ? "wave" : "work"} view="full" withOutline />
         </svg>
       </g>
       {needsYou && <circle className="orb-ring" cx="60" cy="60" r="55" fill="none" stroke="#FFC56A" strokeWidth="2.6" />}
