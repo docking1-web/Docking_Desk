@@ -81,10 +81,10 @@ function armAngles(bot: BotName, pose: Pose, view: SceneProps["view"]): Record<P
   const hang = { head: 0, body: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
   if (pose === "idle") return hang;
   if (pose === "done") return { ...hang, armL: -58, armR: 58 };
-  if (bot === "coral") return { ...hang, armL: 30, armR: -30 };
+  if (bot === "coral") return { ...hang, armL: 52, armR: -52 };
   if (bot === "blue") return { ...hang, armL: -22, armR: 22, legL: -18, legR: 16 };
   if (view === "pop") return { ...hang, armL: 8, armR: 66 };
-  return { ...hang, armL: -64, armR: 8 };
+  return { ...hang, armL: -108, armR: 10 };
 }
 
 function PartSprite({
@@ -140,6 +140,9 @@ function PaintedBot({
   const angles = armAngles(bot, pose, view);
   const walking = bot === "blue" && pose !== "idle" && pose !== "done";
   const ordered = [...parts].sort((a, b) => paintManifest.bots[bot].parts[a].z - paintManifest.bots[bot].parts[b].z);
+  if (bot === "sage") {
+    ordered.sort((a, b) => Number(a.startsWith("arm")) - Number(b.startsWith("arm")));
+  }
   const skipOutline = (part: PartName) => bot === "coral" && part.startsWith("arm");
   const sprite = (part: PartName, outline: boolean) => {
     const wobble = outline
@@ -258,10 +261,10 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
             withOutline
           />
         )}
+        <ellipse cx="1360" cy="210" rx="180" ry="80" fill="url(#paint-lamp)" />
         {layers.filter((layer) => layer.order === 5 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} depth={layer.parallaxDepth} shift={layer.maxShiftStagePx} reduced={reduced} />
         ))}
-        <ellipse cx="1360" cy="210" rx="240" ry="110" fill="url(#paint-lamp)" />
         <rect width={STAGE_W} height={STAGE_H} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
       </g>
       {needsYou && <QuestionBubble />}
