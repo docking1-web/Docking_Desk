@@ -25,10 +25,11 @@ PACK = ROOT / "public" / "papercraft"
 HILL = "bg-5-foreground-hills-frame.webp"
 # Lossy WebP, alpha kept at full quality. The pack stays under 1.5 MB.
 QUALITY = 90
-SATURATION = 1.14
-# Per-channel scale, then a small warm offset. No white wash.
-WARM_SCALE = np.array([1.05, 1.01, 0.93], dtype=np.float32)
-WARM_BIAS = np.array([6.0, 1.0, -8.0], dtype=np.float32)
+SATURATION = 1.15
+# A small pull off yellow toward cream: hue near 31°, saturation near 0.24
+# on the wall. No white wash.
+WARM_SCALE = np.array([1.0, 0.98, 0.96], dtype=np.float32)
+WARM_BIAS = np.array([-18.0, -20.0, -22.0], dtype=np.float32)
 HILL_INK = np.array([118.0, 96.0, 104.0], dtype=np.float32)
 
 

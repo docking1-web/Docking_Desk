@@ -403,6 +403,7 @@ export function PaintedOrb({ needsYou }: { needsYou: boolean }) {
       </g>
       <circle cx="60" cy="60" r="56" fill="none" stroke="#FFD48A" strokeWidth="7" opacity="0.45" />
       <circle className="orb-ring" cx="60" cy="60" r="52" fill="none" stroke="#FFC56A" strokeWidth="2.4" />
+      <circle cx="60" cy="60" r="47" fill="none" stroke="#FFE3A8" strokeWidth="1.15" opacity="0.95" />
     </svg>
   );
 }

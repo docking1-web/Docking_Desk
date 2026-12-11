@@ -87,7 +87,7 @@ export function StageFrame({
     const viewWindow = rootRef.current?.ownerDocument.defaultView ?? window;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target;
-      if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       if (event.key === "Escape") {
         if (details) {
           setDetails(false);
@@ -116,8 +116,8 @@ export function StageFrame({
         answer("no", "No");
       }
     };
-    viewWindow.addEventListener("keydown", onKey);
-    return () => viewWindow.removeEventListener("keydown", onKey);
+    viewWindow.addEventListener("keydown", onKey, true);
+    return () => viewWindow.removeEventListener("keydown", onKey, true);
   }, [answer, choices, details, engine, fullscreen.toggle, onTheme, seek, snap.minute]);
 
   const className = [

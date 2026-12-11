@@ -139,8 +139,11 @@ export function useChromeIdle(
       target instanceof Element &&
       Boolean(target.closest(".ask-bubble, .paper-ask, .orb-hit, .orb-sheet, .pill-need-btn"));
     const over = (event: Event) => {
+      if (!(event instanceof PointerEvent)) return;
       const target = event.target;
       hovering = target instanceof Element && Boolean(target.closest(CHROME));
+      const nearBottom = event.clientY >= view.innerHeight - 80;
+      if (!hovering && !nearBottom) return;
       if (onScene(target) && !hovering) return;
       wake();
     };
