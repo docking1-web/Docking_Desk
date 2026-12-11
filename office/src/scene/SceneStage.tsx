@@ -57,7 +57,7 @@ export const SceneStage = memo(function SceneStage({
         ) : (
           <svg
             className="scene-swap"
-            viewBox="0 0 1000 640"
+            viewBox={theme === "papercraft" ? "-160 -90 1920 1080" : "0 0 1000 640"}
             preserveAspectRatio={compact && view === "full" ? "xMidYMin meet" : "xMidYMid meet"}
             role="img"
             aria-label={`${name}. The agent is ${ACTIVITY_LABEL[activity]}.`}

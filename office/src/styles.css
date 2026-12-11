@@ -72,6 +72,10 @@ button, input { font: inherit; color: inherit; }
   --card: #1a2e22;
   --on-accent: #1a1408;
 }
+.app[data-theme="papercraft"] .stage-well,
+.app[data-theme="papercraft"] .stage {
+  background: #e0cdb9;
+}
 .app[data-theme="papercraft"] {
   --bg: #e0cdb9;
   --ink: #3a2a22;
@@ -421,6 +425,13 @@ h2 {
   text-align: right;
 }
 
+.app[data-theme="papercraft"] .drawer .draft figcaption,
+.app[data-theme="papercraft"] .drawer .draft figcaption span,
+.app[data-theme="papercraft"] .drawer .draft pre,
+.app[data-theme="papercraft"] .drawer .draft-note {
+  color: #24160f;
+}
+
 .draft pre {
   margin: 0;
   white-space: pre-wrap;
@@ -500,22 +511,24 @@ h2 {
   letter-spacing: -0.03em;
 }
 
-.track { position: relative; margin-top: 8px; }
+.track { position: relative; margin-top: 8px; height: 44px; display: flex; align-items: center; }
 
 .track input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
-  height: 28px;
+  height: 44px;
+  margin: 0;
   position: relative;
   z-index: 1;
   background: transparent;
+  cursor: pointer;
 }
 
 .ticks {
   position: absolute;
   left: 8px;
   right: 8px;
-  top: 12px;
+  top: 18px;
   height: 8px;
   pointer-events: none;
 }
@@ -904,7 +917,34 @@ h2 {
   align-items: center;
   justify-content: center;
 }
-.app.view-pop .strip { width: min(344px, calc(100% - 16px)); }
+.app.view-full .strip {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 0;
+}
+.app.view-full .stage-well {
+  top: 44px;
+  bottom: var(--dock-h, 220px);
+}
+.app.view-full.chrome-idle .stage-well { bottom: 0; }
+.app.view-pop .strip,
+.app.popout .strip {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+  border-radius: 0;
+}
 .app.view-orb .strip { display: none; }
 .pill {
   display: inline-flex;
@@ -918,14 +958,12 @@ h2 {
   white-space: nowrap;
 }
 .pill-name {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: #f4f7fc;
 }
 .pill-meta {
@@ -935,6 +973,21 @@ h2 {
   color: #d5e2f5;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.app.view-pop .pill,
+.app.popout .pill {
+  white-space: normal;
+  align-items: center;
+}
+.app.view-pop .pill-meta,
+.app.popout .pill-meta {
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: normal;
+  text-overflow: unset;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .pill-need {
   flex: 0 0 auto;
@@ -969,6 +1022,7 @@ h2 {
 .drawer-close,
 .view-switch button,
 .ask-bubble button,
+.speeds button,
 .dock .play,
 .dock .ghost {
   min-width: 44px;
@@ -1046,6 +1100,53 @@ h2 {
   font-weight: 700;
   cursor: pointer;
 }
+.paper-ask {
+  position: absolute;
+  z-index: 6;
+  left: 26%;
+  top: 24%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 20px 32px;
+  border-radius: 28px;
+  background: #efe0ce;
+  box-shadow: inset 0 1px 0 #fff6ea;
+}
+.paper-ask::after {
+  content: "";
+  position: absolute;
+  left: 28px;
+  bottom: -18px;
+  border-width: 20px 14px 0;
+  border-style: solid;
+  border-color: #efe0ce transparent transparent;
+}
+.paper-ask button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.paper-ask button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: #3a2a22;
+}
+.paper-ask .ask-yes span { background: #e7a27a; }
+.paper-ask .ask-no span { background: #c8beb6; }
 .orb-hit {
   position: absolute;
   inset: 0;
@@ -1144,11 +1245,21 @@ h2 {
 
 .tape { display: none; font-size: 12px; height: 22px; }
 .app.chrome-idle .tape { display: flex; }
+.app[data-theme="papercraft"].chrome-idle .tape { display: none; }
 
 .paper-sway, .paper-type, .paper-walk {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
+.paint-drift { animation: paint-drift 18s ease-in-out infinite alternate; }
+@keyframes paint-drift { to { transform: translate3d(12px, -3px, 0); } }
+.paint-type { transform-box: fill-box; transform-origin: 0 0; animation: paint-type 0.7s ease-in-out infinite; }
+@keyframes paint-type { 50% { transform: rotate(6deg); } }
+.paint-bob { transform-box: fill-box; transform-origin: center bottom; animation: paint-bob 0.7s ease-in-out infinite; }
+@keyframes paint-bob { 50% { transform: translateY(-6px); } }
+.paint-step { transform-box: fill-box; transform-origin: 0 0; animation: paint-step 0.7s ease-in-out infinite; }
+.paint-step-back { animation-direction: reverse; }
+@keyframes paint-step { 50% { transform: rotate(22deg); } }
 .paper-sway { animation: paper-sway 5.5s ease-in-out infinite; }
 .paper-type { transform-origin: center top; animation: paper-type 0.7s ease-in-out infinite; }
 .paper-walk { animation: paper-walk 3.4s ease-in-out infinite; }
@@ -1158,7 +1269,7 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .gear, .gear.ccw, .piston, .leaf, .bird, .firefly, .steam, .hologram, .twinkle, .tape-track, .fx-rain,
-  .orb-ring, .scene-swap, .paper-sway, .paper-type, .paper-walk {
+  .orb-ring, .scene-swap, .paper-sway, .paper-type, .paper-walk, .paint-drift, .paint-type, .paint-bob, .paint-step {
     animation: none !important;
   }
   .stage, .drawer, .ask-bubble, .dock, .pop-controls { transition: none; }
@@ -1173,12 +1284,12 @@ h2 {
 
 @media (max-width: 900px) and (min-height: 700px) {
   .app.view-full .scene-raster {
-    top: 72px;
-    height: calc(100% - 72px);
+    top: 0;
+    height: 100%;
     container-type: inline-size;
   }
   .app.view-full .stage-summary {
-    top: calc(100cqi * 640 / 1000);
+    top: calc(100cqi * 9 / 16);
     bottom: auto;
   }
 }
