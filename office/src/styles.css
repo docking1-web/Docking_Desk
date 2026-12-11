@@ -1103,8 +1103,8 @@ h2 {
 .paper-ask {
   position: absolute;
   z-index: 6;
-  left: 33%;
-  top: 14%;
+  left: 26%;
+  top: 24%;
   display: flex;
   align-items: center;
   gap: 10px;
