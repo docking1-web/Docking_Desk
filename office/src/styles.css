@@ -1084,23 +1084,23 @@ h2 {
 .paper-ask {
   position: absolute;
   z-index: 6;
-  left: 24%;
-  top: 27%;
+  left: 16%;
+  top: 48%;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   margin: 0;
-  padding: 6px 8px 12px;
-  border-radius: 14px;
+  padding: 8px 10px 16px;
+  border-radius: 18px;
   background: #efe0ce;
   box-shadow: inset 0 1px 0 #fff6ea;
 }
 .paper-ask::after {
   content: "";
   position: absolute;
-  right: 22px;
-  bottom: -9px;
-  border-width: 10px 8px 0;
+  right: 28px;
+  bottom: -12px;
+  border-width: 13px 10px 0;
   border-style: solid;
   border-color: #efe0ce transparent transparent;
 }
@@ -1116,12 +1116,12 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 8px;
+  min-width: 62px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
   font-family: Outfit, "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1;
   color: #3a2a22;
