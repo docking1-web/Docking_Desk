@@ -91,7 +91,7 @@ function armAngles(bot: BotName, pose: Pose, view: SceneProps["view"]): Record<P
   const hang = { head: 0, body: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
   if (pose === "idle") return hang;
   if (pose === "done") return { ...hang, armL: -58, armR: 58 };
-  if (bot === "coral") return { ...hang, armL: -42, armR: 42 };
+  if (bot === "coral") return { ...hang, armL: -18, armR: 18 };
   if (bot === "blue") return { ...hang, armL: -22, armR: 22, legL: -18, legR: 16 };
   if (view === "pop") return { ...hang, armL: 8, armR: -78 };
   return { ...hang, armL: 58, armR: 8 };
@@ -104,6 +104,7 @@ function PartSprite({
   angle,
   place,
   motion,
+  nudge,
 }: {
   bot: BotName;
   part: PartName;
@@ -111,11 +112,12 @@ function PartSprite({
   angle: number;
   place?: { centreX: number; feetY: number };
   motion?: string;
+  nudge?: { x: number; y: number };
 }) {
   const { spec, scale, originX, originY } = metrics(bot, place);
   const info = spec.parts[part];
-  const ax = originX + info.anchorFromBodyOrigin[0] * scale;
-  const ay = originY + info.anchorFromBodyOrigin[1] * scale;
+  const ax = originX + info.anchorFromBodyOrigin[0] * scale + (nudge?.x ?? 0);
+  const ay = originY + info.anchorFromBodyOrigin[1] * scale + (nudge?.y ?? 0);
   const file = outline ? info.outlineFile : info.file;
   return (
     <g transform={`translate(${ax} ${ay}) rotate(${angle})`}>
@@ -131,8 +133,8 @@ function BentPoint({ bot, place, reduced }: { bot: BotName; place?: { centreX: n
   const info = spec.parts.armL;
   const ax = originX + info.anchorFromBodyOrigin[0] * scale;
   const ay = originY + info.anchorFromBodyOrigin[1] * scale;
-  const shoulder = 46;
-  const bend = 38;
+  const shoulder = 96;
+  const bend = 18;
   const split = info.height * 0.5;
   const along = (split - info.pivot[1]) * scale;
   const rad = (shoulder * Math.PI) / 180;
@@ -205,6 +207,10 @@ function PaintedBot({
     if (bot === "blue" && part === "legR") return "paint-step paint-step-back";
     return undefined;
   };
+  const nudgeFor = (part: PartName) => {
+    if (bot !== "coral" || !part.startsWith("arm")) return undefined;
+    return part === "armL" ? { x: 78, y: 46 } : { x: -20, y: 58 };
+  };
   const sprite = (part: PartName, outline: boolean) => (
     <PartSprite
       key={`${bot}-${part}-${outline ? "o" : "c"}`}
@@ -214,6 +220,7 @@ function PaintedBot({
       angle={angles[part]}
       place={place}
       motion={outline ? undefined : motionFor(part)}
+      nudge={nudgeFor(part)}
     />
   );
   return (
@@ -226,7 +233,7 @@ function PaintedBot({
   );
 }
 
-function Layer({ file, reduced }: { file: string; reduced: boolean }) {
+function Layer({ file, reduced, solid }: { file: string; reduced: boolean; solid?: boolean }) {
   const layer = paintManifest.backgroundLayers.find((item) => item.file === file);
   if (!layer) return null;
   const x = (STAGE_W - layer.width) / 2;
@@ -234,23 +241,56 @@ function Layer({ file, reduced }: { file: string; reduced: boolean }) {
   const cloud = file.includes("cloud");
   return (
     <g className={!reduced && cloud ? "paint-drift" : undefined}>
-      <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} />
+      <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} filter={solid ? "url(#paint-solid)" : undefined} />
     </g>
   );
 }
 
-function QuestionBubble() {
+function QuestionBubble({ big }: { big?: boolean }) {
+  const s = big ? 3 : 1;
   return (
-    <g transform="translate(280 90)">
-      <path d="M0 28 h150 a18 18 0 0 1 18 18 v44 a18 18 0 0 1 -18 18 h-54 l-20 20 v-20 h-76 a18 18 0 0 1 -18 -18 v-44 a18 18 0 0 1 18 -18 z" fill="#EFE0CE" stroke="#EBD9C4" strokeWidth="2" />
-      <rect x="18" y="42" width="58" height="32" rx="16" fill="#EEAF87" />
-      <rect x="84" y="42" width="58" height="32" rx="16" fill="#D8CBD0" />
-      <text x="47" y="64" textAnchor="middle" fill="#3A2A22" fontSize="18" fontFamily="Outfit, sans-serif">
+    <g transform={`translate(430 250) scale(${s}) translate(-90 -150)`}>
+      <path d="M0 36 h150 a18 18 0 0 1 18 18 v48 a18 18 0 0 1 -18 18 h-40 l-22 24 v-24 h-88 a18 18 0 0 1 -18 -18 v-48 a18 18 0 0 1 18 -18 z" fill="#EFE0CE" stroke="#EBD9C4" strokeWidth="2" />
+      <rect x="16" y="50" width="62" height="36" rx="18" fill="#EEAF87" />
+      <rect x="86" y="50" width="62" height="36" rx="18" fill="#D8CBD0" />
+      <text x="47" y="74" textAnchor="middle" fill="#3A2A22" fontSize="20" fontFamily="Outfit, sans-serif">
         Yes
       </text>
-      <text x="113" y="64" textAnchor="middle" fill="#3A2A22" fontSize="18" fontFamily="Outfit, sans-serif">
+      <text x="117" y="74" textAnchor="middle" fill="#3A2A22" fontSize="20" fontFamily="Outfit, sans-serif">
         No
       </text>
+    </g>
+  );
+}
+
+function SolidHills() {
+  return (
+    <g>
+      <path d="M-160 780 C20 690 260 730 460 840 C320 930 40 990 -160 990 Z" fill="#BCAEB0" />
+      <path d="M1180 820 C1400 700 1620 740 1760 830 L1760 990 L1080 990 Z" fill="#A5A383" />
+    </g>
+  );
+}
+
+function PaperFrame() {
+  const x = -160;
+  const y = -90;
+  const w = 1920;
+  const h = 1080;
+  const t = Math.round(w * 0.045);
+  const ix = x + t;
+  const iy = y + t;
+  const iw = w - t * 2;
+  const ih = h - t * 2;
+  return (
+    <g pointerEvents="none">
+      <path fill="#F7E7D5" fillRule="evenodd" d={`M${x} ${y} h${w} v${h} h${-w} Z M${ix} ${iy} h${iw} v${ih} h${-iw} Z`} />
+      <rect x={ix} y={iy} width={iw} height={14} fill="#FFF6EA" opacity="0.75" />
+      <rect x={ix} y={iy} width={14} height={ih} fill="#FFF6EA" opacity="0.4" />
+      <rect x={ix} y={iy + ih - 16} width={iw} height={16} fill="#C9B39A" opacity="0.55" />
+      <rect x={ix + iw - 16} y={iy} width={16} height={ih} fill="#C9B39A" opacity="0.4" />
+      <rect x={ix} y={iy} width={iw} height={22} fill="#6B4A33" opacity="0.14" />
+      <rect x={ix} y={iy} width={18} height={ih} fill="#6B4A33" opacity="0.08" />
     </g>
   );
 }
@@ -264,16 +304,21 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
   const blue = botReady(pack, "blue") && view !== "pop";
   const sage = botReady(pack, "sage");
   const envelope = paintManifest.props.envelope;
-  const sagePlace = view === "pop" ? { centreX: 1180, feetY: 760 } : undefined;
+  const sagePlace = view === "pop" ? { centreX: 1120, feetY: 720 } : { centreX: 1160, feetY: 760 };
   const sagePose: Pose = view === "pop" ? "wave" : pose === "wave" ? "work" : pose;
   return (
     <g>
-      <rect width={STAGE_W} height={STAGE_H} fill="#E0CDB9" />
-      <g transform={view === "pop" ? "translate(-40 10) scale(1.18)" : undefined}>
+      <rect x={-160} y={-90} width={1920} height={1080} fill="#E0CDB9" />
+      <g transform={view === "pop" ? "translate(-280 -210) scale(1.38)" : undefined}>
         <defs>
           <pattern id="paint-fiber" width="28" height="28" patternUnits="userSpaceOnUse">
             <path d="M2 6 h8 M14 4 h6 M6 16 h9 M18 20 h5" stroke="#6B4A33" strokeWidth="1.1" />
           </pattern>
+          <filter id="paint-solid" x="-5%" y="-5%" width="110%" height="110%">
+            <feComponentTransfer>
+              <feFuncA type="linear" slope="4" intercept="0" />
+            </feComponentTransfer>
+          </filter>
           <radialGradient id="paint-lamp" cx="50%" cy="50%" r="50%">
             <stop offset="0" stopColor="#F6C08A" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#F6C08A" stopOpacity="0" />
@@ -317,11 +362,14 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         )}
         <ellipse cx="1360" cy="210" rx="180" ry="80" fill="url(#paint-lamp)" />
         {layers.filter((layer) => layer.order === 5 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} reduced={reduced} />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} solid />
         ))}
-        <rect width={STAGE_W} height={STAGE_H} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
+        <SolidHills />
+        <rect x={-160} y={-90} width={1920} height={1080} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
+        {needsYou && view === "pop" && <QuestionBubble />}
       </g>
-      {needsYou && <QuestionBubble />}
+      <PaperFrame />
+      {needsYou && view !== "pop" && <QuestionBubble big />}
     </g>
   );
 }
