@@ -2,8 +2,6 @@ import type { SceneProps } from "../present";
 import type { Activity } from "../../feed/types";
 import {
   STAGE_H,
-  STAGE_SX,
-  STAGE_SY,
   STAGE_W,
   botReady,
   layerReady,
@@ -15,6 +13,18 @@ import {
 
 type Pose = "idle" | "work" | "wave" | "done";
 
+const GAIN = 1.5;
+const SINK = 36;
+
+function metrics(bot: BotName, place?: { centreX: number; feetY: number }) {
+  const spec = paintManifest.bots[bot];
+  const scale = spec.suggestedStageScale * GAIN;
+  const spot = place ?? spec.suggestedPlacement;
+  const originX = spot.centreX;
+  const originY = spot.feetY + SINK - spec.feetBottomBelowOriginPx * scale;
+  return { spec, scale, originX, originY, feetY: spot.feetY + SINK };
+}
+
 function poseFor(activity: Activity, needsYou: boolean): Pose {
   if (needsYou) return "wave";
   if (activity === "sleeping" || activity === "idle") return "idle";
@@ -25,17 +35,17 @@ function poseFor(activity: Activity, needsYou: boolean): Pose {
 function FaceMark({
   bot,
   pose,
+  place,
 }: {
   bot: BotName;
   pose: Pose;
+  place?: { centreX: number; feetY: number };
 }) {
-  const spec = paintManifest.bots[bot];
+  const { spec, scale, originX, originY } = metrics(bot, place);
   const head = spec.parts.head;
   const screen = head.faceScreenRect;
   if (!screen) return null;
-  const scale = spec.suggestedStageScale;
-  const originY = spec.suggestedPlacement.feetY - spec.feetBottomBelowOriginPx * scale;
-  const anchorX = spec.suggestedPlacement.centreX + head.anchorFromBodyOrigin[0] * scale;
+  const anchorX = originX + head.anchorFromBodyOrigin[0] * scale;
   const anchorY = originY + head.anchorFromBodyOrigin[1] * scale;
   const x = anchorX + (screen.x - head.pivot[0]) * scale;
   const y = anchorY + (screen.y - head.pivot[1]) * scale;
@@ -81,10 +91,10 @@ function armAngles(bot: BotName, pose: Pose, view: SceneProps["view"]): Record<P
   const hang = { head: 0, body: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
   if (pose === "idle") return hang;
   if (pose === "done") return { ...hang, armL: -58, armR: 58 };
-  if (bot === "coral") return { ...hang, armL: 52, armR: -52 };
+  if (bot === "coral") return { ...hang, armL: -42, armR: 42 };
   if (bot === "blue") return { ...hang, armL: -22, armR: 22, legL: -18, legR: 16 };
-  if (view === "pop") return { ...hang, armL: 8, armR: 66 };
-  return { ...hang, armL: -108, armR: 10 };
+  if (view === "pop") return { ...hang, armL: 8, armR: -78 };
+  return { ...hang, armL: 58, armR: 8 };
 }
 
 function PartSprite({
@@ -92,24 +102,75 @@ function PartSprite({
   part,
   outline,
   angle,
+  place,
+  motion,
 }: {
   bot: BotName;
   part: PartName;
   outline: boolean;
   angle: number;
+  place?: { centreX: number; feetY: number };
+  motion?: string;
 }) {
-  const spec = paintManifest.bots[bot];
+  const { spec, scale, originX, originY } = metrics(bot, place);
   const info = spec.parts[part];
-  const scale = spec.suggestedStageScale;
-  const originY = spec.suggestedPlacement.feetY - spec.feetBottomBelowOriginPx * scale;
-  const ax = spec.suggestedPlacement.centreX + info.anchorFromBodyOrigin[0] * scale;
+  const ax = originX + info.anchorFromBodyOrigin[0] * scale;
   const ay = originY + info.anchorFromBodyOrigin[1] * scale;
   const file = outline ? info.outlineFile : info.file;
   return (
     <g transform={`translate(${ax} ${ay}) rotate(${angle})`}>
-      <image href={paintUrl(file)} x={-info.pivot[0] * scale} y={-info.pivot[1] * scale} width={info.width * scale} height={info.height * scale} />
+      <g className={motion}>
+        <image href={paintUrl(file)} x={-info.pivot[0] * scale} y={-info.pivot[1] * scale} width={info.width * scale} height={info.height * scale} />
+      </g>
     </g>
   );
+}
+
+function BentPoint({ bot, place, reduced }: { bot: BotName; place?: { centreX: number; feetY: number }; reduced: boolean }) {
+  const { spec, scale, originX, originY } = metrics(bot, place);
+  const info = spec.parts.armL;
+  const ax = originX + info.anchorFromBodyOrigin[0] * scale;
+  const ay = originY + info.anchorFromBodyOrigin[1] * scale;
+  const shoulder = 46;
+  const bend = 38;
+  const split = info.height * 0.5;
+  const along = (split - info.pivot[1]) * scale;
+  const rad = (shoulder * Math.PI) / 180;
+  const ex = ax - along * Math.sin(rad);
+  const ey = ay + along * Math.cos(rad);
+  const draw = (file: string, clip: "u" | "l", x: number, y: number, spin: number) => (
+    <g transform={`translate(${x} ${y}) rotate(${spin})`}>
+      <g className={reduced ? undefined : "paint-type"}>
+        <image
+          href={paintUrl(file)}
+          x={-info.pivot[0] * scale}
+          y={clip === "u" ? -info.pivot[1] * scale : -(split - 12) * scale}
+          width={info.width * scale}
+          height={info.height * scale}
+          clipPath={`url(#sage-arm-${clip})`}
+        />
+      </g>
+    </g>
+  );
+  return (
+    <g>
+      <clipPath id="sage-arm-u">
+        <rect x={-info.pivot[0] * scale} y={-info.pivot[1] * scale} width={info.width * scale} height={split * scale} />
+      </clipPath>
+      <clipPath id="sage-arm-l">
+        <rect x={-info.pivot[0] * scale} y={(split - info.pivot[1] - 16) * scale} width={info.width * scale} height={(info.height - split + 20) * scale} />
+      </clipPath>
+      {draw(info.outlineFile, "u", ax, ay, shoulder)}
+      {draw(info.file, "u", ax, ay, shoulder)}
+      {draw(info.outlineFile, "l", ex, ey, shoulder + bend)}
+      {draw(info.file, "l", ex, ey, shoulder + bend)}
+    </g>
+  );
+}
+
+function GroundShadow({ bot, place }: { bot: BotName; place?: { centreX: number; feetY: number } }) {
+  const { scale, originX, feetY } = metrics(bot, place);
+  return <ellipse cx={originX} cy={feetY - 6} rx={78 * scale} ry={16 * scale} fill="#6B4A33" opacity={0.2} />;
 }
 
 function PaintedBot({
@@ -117,28 +178,50 @@ function PaintedBot({
   parts,
   pose,
   view,
+  reduced,
   withOutline,
+  place,
+  point,
 }: {
   bot: BotName;
   parts: PartName[];
   pose: Pose;
   view: SceneProps["view"];
+  reduced: boolean;
   withOutline: boolean;
+  place?: { centreX: number; feetY: number };
+  point?: boolean;
 }) {
   const angles = armAngles(bot, pose, view);
   const ordered = [...parts].sort((a, b) => paintManifest.bots[bot].parts[a].z - paintManifest.bots[bot].parts[b].z);
-  if (bot === "sage") {
-    ordered.sort((a, b) => Number(a.startsWith("arm")) - Number(b.startsWith("arm")));
-  }
+  if (bot === "sage") ordered.sort((a, b) => Number(a.startsWith("arm")) - Number(b.startsWith("arm")));
   const skipOutline = (part: PartName) => bot === "coral" && part.startsWith("arm");
+  const bend = point && parts.includes("armL");
+  const shown = bend ? ordered.filter((part) => part !== "armL") : ordered;
+  const motionFor = (part: PartName) => {
+    if (reduced) return undefined;
+    if (bot === "coral" && part.startsWith("arm")) return "paint-type";
+    if (bot === "blue" && part === "legL") return "paint-step";
+    if (bot === "blue" && part === "legR") return "paint-step paint-step-back";
+    return undefined;
+  };
   const sprite = (part: PartName, outline: boolean) => (
-    <PartSprite key={`${bot}-${part}-${outline ? "o" : "c"}`} bot={bot} part={part} outline={outline} angle={angles[part]} />
+    <PartSprite
+      key={`${bot}-${part}-${outline ? "o" : "c"}`}
+      bot={bot}
+      part={part}
+      outline={outline}
+      angle={angles[part]}
+      place={place}
+      motion={outline ? undefined : motionFor(part)}
+    />
   );
   return (
-    <g>
-      {withOutline && ordered.filter((part) => !skipOutline(part)).map((part) => sprite(part, true))}
-      {ordered.map((part) => sprite(part, false))}
-      {parts.includes("head") && <FaceMark bot={bot} pose={pose} />}
+    <g className={!reduced && bot === "blue" && pose !== "idle" && pose !== "done" ? "paint-bob" : undefined}>
+      {withOutline && shown.filter((part) => !skipOutline(part)).map((part) => sprite(part, true))}
+      {shown.map((part) => sprite(part, false))}
+      {bend && <BentPoint bot={bot} place={place} reduced={reduced} />}
+      {parts.includes("head") && <FaceMark bot={bot} pose={pose} place={place} />}
     </g>
   );
 }
@@ -158,14 +241,14 @@ function Layer({ file, reduced }: { file: string; reduced: boolean }) {
 
 function QuestionBubble() {
   return (
-    <g>
-      <path d="M210 150 h168 a14 14 0 0 1 14 14 v32 a14 14 0 0 1 -14 14 h-78 l-16 16 v-16 h-74 a14 14 0 0 1 -14 -14 v-32 a14 14 0 0 1 14 -14 z" fill="#EFE0CE" stroke="#EBD9C4" />
-      <rect x="228" y="162" width="56" height="26" rx="13" fill="#EEAF87" />
-      <rect x="292" y="162" width="56" height="26" rx="13" fill="#D8CBD0" />
-      <text x="256" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
+    <g transform="translate(280 90)">
+      <path d="M0 28 h150 a18 18 0 0 1 18 18 v44 a18 18 0 0 1 -18 18 h-54 l-20 20 v-20 h-76 a18 18 0 0 1 -18 -18 v-44 a18 18 0 0 1 18 -18 z" fill="#EFE0CE" stroke="#EBD9C4" strokeWidth="2" />
+      <rect x="18" y="42" width="58" height="32" rx="16" fill="#EEAF87" />
+      <rect x="84" y="42" width="58" height="32" rx="16" fill="#D8CBD0" />
+      <text x="47" y="64" textAnchor="middle" fill="#3A2A22" fontSize="18" fontFamily="Outfit, sans-serif">
         Yes
       </text>
-      <text x="320" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
+      <text x="113" y="64" textAnchor="middle" fill="#3A2A22" fontSize="18" fontFamily="Outfit, sans-serif">
         No
       </text>
     </g>
@@ -178,13 +261,15 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
   const layers = paintManifest.backgroundLayers;
   const show = (file: string) => layerReady(pack, file);
   const coral = botReady(pack, "coral");
-  const blue = botReady(pack, "blue");
+  const blue = botReady(pack, "blue") && view !== "pop";
   const sage = botReady(pack, "sage");
   const envelope = paintManifest.props.envelope;
+  const sagePlace = view === "pop" ? { centreX: 1180, feetY: 760 } : undefined;
+  const sagePose: Pose = view === "pop" ? "wave" : pose === "wave" ? "work" : pose;
   return (
     <g>
-      <rect width="1000" height="640" fill="#E0CDB9" />
-      <g transform={`scale(${STAGE_SX} ${STAGE_SY})`}>
+      <rect width={STAGE_W} height={STAGE_H} fill="#E0CDB9" />
+      <g transform={view === "pop" ? "translate(-40 10) scale(1.18)" : undefined}>
         <defs>
           <pattern id="paint-fiber" width="28" height="28" patternUnits="userSpaceOnUse">
             <path d="M2 6 h8 M14 4 h6 M6 16 h9 M18 20 h5" stroke="#6B4A33" strokeWidth="1.1" />
@@ -197,29 +282,37 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         {layers.filter((layer) => layer.order < 4 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
-        {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} withOutline />}
+        {coral && <GroundShadow bot="coral" />}
+        {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {layers.filter((layer) => layer.order === 4 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
-        {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} withOutline={false} />}
-        {blue && <PaintedBot bot="blue" parts={["legL", "legR", "body", "armL", "armR", "head"]} pose={pose} view={view} withOutline />}
+        {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline={false} />}
+        {blue && <GroundShadow bot="blue" />}
+        {blue && <PaintedBot bot="blue" parts={["legL", "legR", "body", "armL", "armR", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && (
-          <image
-            href={paintUrl(envelope.file)}
-            x={envelope.suggestedStagePos[0] - envelope.pivot[0] * 0.62}
-            y={envelope.suggestedStagePos[1] - envelope.pivot[1] * 0.62}
-            width={envelope.width * 0.62}
-            height={envelope.height * 0.62}
-            transform={`rotate(${envelope.suggestedAngle} ${envelope.suggestedStagePos[0]} ${envelope.suggestedStagePos[1]})`}
-          />
+          <g className={reduced ? undefined : "paint-bob"}>
+            <image
+              href={paintUrl(envelope.file)}
+              x={metrics("blue").originX - envelope.pivot[0] * 0.62 * GAIN}
+              y={metrics("blue").originY + 70 - envelope.pivot[1] * 0.62 * GAIN}
+              width={envelope.width * 0.62 * GAIN}
+              height={envelope.height * 0.62 * GAIN}
+              transform={`rotate(${envelope.suggestedAngle} ${metrics("blue").originX} ${metrics("blue").originY + 70})`}
+            />
+          </g>
         )}
+        {sage && <GroundShadow bot="sage" place={sagePlace} />}
         {sage && (
           <PaintedBot
             bot="sage"
             parts={["legL", "legR", "body", "armL", "armR", "head"]}
-            pose={pose === "wave" && view !== "pop" ? "work" : pose}
+            pose={sagePose}
             view={view}
+            reduced={reduced}
             withOutline
+            place={sagePlace}
+            point={view !== "pop" && sagePose !== "idle" && sagePose !== "done"}
           />
         )}
         <ellipse cx="1360" cy="210" rx="180" ry="80" fill="url(#paint-lamp)" />
@@ -239,9 +332,7 @@ export function paintedOrbReady(ok: ReadonlySet<string>): boolean {
 
 export function PaintedOrb({ needsYou }: { needsYou: boolean }) {
   const spec = paintManifest.bots.coral;
-  const scale = spec.suggestedStageScale;
-  const originX = spec.suggestedPlacement.centreX;
-  const originY = spec.suggestedPlacement.feetY - spec.feetBottomBelowOriginPx * scale;
+  const { scale, originX, originY } = metrics("coral");
   const crop = spec.orbCrop;
   const vx = originX + crop.x * scale;
   const vy = originY + crop.y * scale;
@@ -255,7 +346,7 @@ export function PaintedOrb({ needsYou }: { needsYou: boolean }) {
       </clipPath>
       <g clipPath="url(#paint-orb-clip)">
         <svg x="6" y="6" width="108" height="108" viewBox={`${vx} ${vy} ${vw} ${vh}`} preserveAspectRatio="xMidYMid slice">
-          <PaintedBot bot="coral" parts={["body", "head"]} pose={needsYou ? "wave" : "work"} view="full" withOutline />
+          <PaintedBot bot="coral" parts={["body", "head"]} pose={needsYou ? "wave" : "work"} view="full" reduced withOutline />
         </svg>
       </g>
       {needsYou && <circle className="orb-ring" cx="60" cy="60" r="55" fill="none" stroke="#FFC56A" strokeWidth="2.6" />}

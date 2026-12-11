@@ -72,6 +72,10 @@ button, input { font: inherit; color: inherit; }
   --card: #1a2e22;
   --on-accent: #1a1408;
 }
+.app[data-theme="papercraft"] .stage-well,
+.app[data-theme="papercraft"] .stage {
+  background: #e0cdb9;
+}
 .app[data-theme="papercraft"] {
   --bg: #e0cdb9;
   --ink: #3a2a22;
@@ -1151,6 +1155,13 @@ h2 {
 }
 .paint-drift { animation: paint-drift 18s ease-in-out infinite alternate; }
 @keyframes paint-drift { to { transform: translate3d(12px, -3px, 0); } }
+.paint-type { transform-box: fill-box; transform-origin: 0 0; animation: paint-type 0.7s ease-in-out infinite; }
+@keyframes paint-type { 50% { transform: rotate(6deg); } }
+.paint-bob { transform-box: fill-box; transform-origin: center bottom; animation: paint-bob 0.7s ease-in-out infinite; }
+@keyframes paint-bob { 50% { transform: translateY(-6px); } }
+.paint-step { transform-box: fill-box; transform-origin: 0 0; animation: paint-step 0.7s ease-in-out infinite; }
+.paint-step-back { animation-direction: reverse; }
+@keyframes paint-step { 50% { transform: rotate(22deg); } }
 .paper-sway { animation: paper-sway 5.5s ease-in-out infinite; }
 .paper-type { transform-origin: center top; animation: paper-type 0.7s ease-in-out infinite; }
 .paper-walk { animation: paper-walk 3.4s ease-in-out infinite; }
@@ -1160,7 +1171,7 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .gear, .gear.ccw, .piston, .leaf, .bird, .firefly, .steam, .hologram, .twinkle, .tape-track, .fx-rain,
-  .orb-ring, .scene-swap, .paper-sway, .paper-type, .paper-walk, .paint-drift {
+  .orb-ring, .scene-swap, .paper-sway, .paper-type, .paper-walk, .paint-drift, .paint-type, .paint-bob, .paint-step {
     animation: none !important;
   }
   .stage, .drawer, .ask-bubble, .dock, .pop-controls { transition: none; }
@@ -1180,7 +1191,7 @@ h2 {
     container-type: inline-size;
   }
   .app.view-full .stage-summary {
-    top: calc(100cqi * 640 / 1000);
+    top: calc(100cqi * 9 / 16);
     bottom: auto;
   }
 }

@@ -308,7 +308,11 @@ export function Papercraft(props: SceneProps) {
   if (pack && botReady(pack, "coral") && layerReadySafe(pack.ok)) {
     return <PaintedScene {...props} packOk={pack.ok} />;
   }
-  return <VectorPapercraft {...props} />;
+  return (
+    <g transform="translate(160 90) scale(1.6 1.40625)">
+      <VectorPapercraft {...props} />
+    </g>
+  );
 }
 
 function layerReadySafe(ok: ReadonlySet<string>): boolean {
