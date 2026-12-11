@@ -525,21 +525,6 @@ function VectorPapercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <Sheet d="M860 560 C920 500 1000 530 980 600 C940 630 880 620 860 590 Z" fill="#A5A383" tone="#8E8C6C" />
       <rect x="36" y="28" width="928" height="584" fill="url(#room-shade)" pointerEvents="none" />
       <rect x="18" y="14" width="964" height="612" rx="16" fill="none" stroke="#F7E7D5" strokeWidth="36" />
-
-      {needsYou && (
-        <g>
-          <path d="M210 150 h168 a14 14 0 0 1 14 14 v32 a14 14 0 0 1 -14 14 h-78 l-16 16 v-16 h-74 a14 14 0 0 1 -14 -14 v-32 a14 14 0 0 1 14 -14 z" fill="#EFE0CE" stroke="#EBD9C4" />
-          <rect x="228" y="162" width="56" height="26" rx="13" fill="#EEAF87" />
-          <rect x="292" y="162" width="56" height="26" rx="13" fill="#D8CBD0" />
-          <text x="256" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
-            Yes
-          </text>
-          <text x="320" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
-            No
-          </text>
-        </g>
-      )}
-
       <Fibres />
     </g>
   );

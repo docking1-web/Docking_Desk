@@ -425,6 +425,9 @@ h2 {
   text-align: right;
 }
 
+.drawer .draft figcaption { color: #f6d7c4; }
+.drawer .draft figcaption span { color: #f4f7fc; }
+
 .draft pre {
   margin: 0;
   white-space: pre-wrap;
@@ -504,22 +507,24 @@ h2 {
   letter-spacing: -0.03em;
 }
 
-.track { position: relative; margin-top: 8px; }
+.track { position: relative; margin-top: 8px; height: 44px; display: flex; align-items: center; }
 
 .track input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
-  height: 28px;
+  height: 44px;
+  margin: 0;
   position: relative;
   z-index: 1;
   background: transparent;
+  cursor: pointer;
 }
 
 .ticks {
   position: absolute;
   left: 8px;
   right: 8px;
-  top: 12px;
+  top: 18px;
   height: 8px;
   pointer-events: none;
 }
@@ -908,7 +913,34 @@ h2 {
   align-items: center;
   justify-content: center;
 }
-.app.view-pop .strip { width: min(344px, calc(100% - 16px)); }
+.app.view-full .strip {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 0;
+}
+.app.view-full .stage-well {
+  top: 44px;
+  bottom: var(--dock-h, 220px);
+}
+.app.view-full.chrome-idle .stage-well { bottom: 0; }
+.app.view-pop .strip,
+.app.popout .strip {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+  border-radius: 0;
+}
 .app.view-orb .strip { display: none; }
 .pill {
   display: inline-flex;
@@ -922,14 +954,12 @@ h2 {
   white-space: nowrap;
 }
 .pill-name {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: #f4f7fc;
 }
 .pill-meta {
@@ -973,6 +1003,7 @@ h2 {
 .drawer-close,
 .view-switch button,
 .ask-bubble button,
+.speeds button,
 .dock .play,
 .dock .ghost {
   min-width: 44px;
@@ -1050,6 +1081,53 @@ h2 {
   font-weight: 700;
   cursor: pointer;
 }
+.paper-ask {
+  position: absolute;
+  z-index: 6;
+  left: 24%;
+  top: 27%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8px 12px;
+  border-radius: 14px;
+  background: #efe0ce;
+  box-shadow: inset 0 1px 0 #fff6ea;
+}
+.paper-ask::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  bottom: -9px;
+  border-width: 10px 8px 0;
+  border-style: solid;
+  border-color: #efe0ce transparent transparent;
+}
+.paper-ask button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.paper-ask button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #3a2a22;
+}
+.paper-ask .ask-yes span { background: #e7a27a; }
+.paper-ask .ask-no span { background: #c8beb6; }
 .orb-hit {
   position: absolute;
   inset: 0;
@@ -1148,6 +1226,7 @@ h2 {
 
 .tape { display: none; font-size: 12px; height: 22px; }
 .app.chrome-idle .tape { display: flex; }
+.app[data-theme="papercraft"].chrome-idle .tape { display: none; }
 
 .paper-sway, .paper-type, .paper-walk {
   transform-box: fill-box;
@@ -1186,8 +1265,8 @@ h2 {
 
 @media (max-width: 900px) and (min-height: 700px) {
   .app.view-full .scene-raster {
-    top: 72px;
-    height: calc(100% - 72px);
+    top: 0;
+    height: 100%;
     container-type: inline-size;
   }
   .app.view-full .stage-summary {

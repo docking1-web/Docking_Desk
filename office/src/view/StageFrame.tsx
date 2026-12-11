@@ -58,9 +58,10 @@ export function StageFrame({
     if (!popAsk || choices.length === 0) setAskOpen(false);
   }, [popAsk, choices.length]);
   const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
-  const hideChrome = snap.playing || snap.mode === "live" || view !== "full" || fullscreen.active || popout;
-  const quietDock = dockStartsHidden(view, popout);
-  const idle = useChromeIdle(rootRef, hideChrome && !details, snap.playing, quietDock);
+  const hideChrome = !reduced && !details;
+  const quietDock = !reduced && dockStartsHidden(view, popout);
+  const idle = useChromeIdle(rootRef, hideChrome, snap.playing, quietDock);
+  const paintedAsk = theme === "papercraft" && view === "full" && !popout;
 
   const seek = useCallback((minute: number) => engine.seek(minute), [engine]);
   useEffect(() => {
@@ -150,7 +151,21 @@ export function StageFrame({
               onOrbTap={view === "orb" && choices.length > 0 && !orbSheet ? () => setOrbSheet(true) : undefined}
             />
           )}
-          {view !== "orb" && choices.length > 0 && ask && (!popAsk || askOpen) && (
+          {paintedAsk && choices.length > 0 && ask && (
+            <div className="paper-ask" role="group" aria-label={ask.question}>
+              {choices.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  className={choice.id === "yes" ? "ask-yes" : "ask-no"}
+                  onClick={() => answer(choice.id, choice.label)}
+                >
+                  <span>{choice.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {view !== "orb" && choices.length > 0 && ask && (!popAsk || askOpen) && !paintedAsk && (
             <div className="ask-bubble" role="group" aria-label={ask.question}>
               <p>{ask.question}</p>
               {choices.map((choice) => (

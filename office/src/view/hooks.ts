@@ -137,7 +137,7 @@ export function useChromeIdle(
     };
     const onScene = (target: EventTarget | null) =>
       target instanceof Element &&
-      Boolean(target.closest(".ask-bubble, .orb-hit, .orb-sheet, .stage, .stage-slot, .pill-need-btn"));
+      Boolean(target.closest(".ask-bubble, .paper-ask, .orb-hit, .orb-sheet, .pill-need-btn"));
     const over = (event: Event) => {
       const target = event.target;
       hovering = target instanceof Element && Boolean(target.closest(CHROME));
