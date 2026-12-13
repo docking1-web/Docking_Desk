@@ -1,3 +1,4 @@
+import { useRef, type PointerEvent as ReactPointerEvent, type Ref } from "react";
 import type { SceneProps } from "../present";
 import type { Activity } from "../../feed/types";
 import {
@@ -266,17 +267,21 @@ function PaintedBot({
   );
 }
 
-function Layer({ file, reduced, solid }: { file: string; reduced: boolean; solid?: boolean }) {
+function Layer({ file, reduced, solid, driftRef }: { file: string; reduced: boolean; solid?: boolean; driftRef?: Ref<SVGGElement> }) {
   const layer = paintManifest.backgroundLayers.find((item) => item.file === file);
   if (!layer) return null;
   const x = (STAGE_W - layer.width) / 2;
   const y = (STAGE_H - layer.height) / 2;
   const cloud = file.includes("cloud");
-  return (
-    <g className={!reduced && cloud ? "paint-drift" : undefined}>
-      <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} filter={solid ? "url(#paint-solid)" : undefined} />
-    </g>
-  );
+  const image = <image href={paintUrl(file)} x={x} y={y} width={layer.width} height={layer.height} filter={solid ? "url(#paint-solid)" : undefined} />;
+  if (cloud && driftRef) {
+    return (
+      <g ref={driftRef}>
+        <g className={reduced ? undefined : "paint-drift"}>{image}</g>
+      </g>
+    );
+  }
+  return <g className={!reduced && cloud ? "paint-drift" : undefined}>{image}</g>;
 }
 
 function QuestionBubble({ big }: { big?: boolean }) {
@@ -339,8 +344,22 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
   const envelope = paintManifest.props.envelope;
   const sagePlace = view === "pop" ? { centreX: 1120, feetY: 720 } : { centreX: 1160, feetY: 760 };
   const sagePose: Pose = view === "pop" ? "wave" : pose === "wave" ? "work" : pose;
+  const cloudRef = useRef<SVGGElement>(null);
+  const frameRef = useRef<SVGGElement>(null);
+  const tilt = (event: ReactPointerEvent<SVGGElement>) => {
+    const allow = !reduced && event.pointerType !== "touch" && view !== "pop";
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nx = allow ? (event.clientX - rect.left) / rect.width - 0.5 : 0;
+    const ny = allow ? (event.clientY - rect.top) / rect.height - 0.5 : 0;
+    cloudRef.current?.setAttribute("transform", allow ? `translate(${(nx * 5).toFixed(2)} ${(ny * 2).toFixed(2)})` : "");
+    frameRef.current?.setAttribute("transform", allow ? `translate(${(nx * 2).toFixed(2)} ${(ny * 1).toFixed(2)})` : "");
+  };
+  const untilt = () => {
+    cloudRef.current?.removeAttribute("transform");
+    frameRef.current?.removeAttribute("transform");
+  };
   return (
-    <g>
+    <g onPointerMove={tilt} onPointerLeave={untilt}>
       <rect x={-160} y={-90} width={1920} height={1080} fill="#E0CDB9" />
       <g transform={view === "pop" ? "translate(-280 -100) scale(1.38)" : undefined}>
         <defs>
@@ -371,7 +390,7 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
           </radialGradient>
         </defs>
         {layers.filter((layer) => layer.order < 4 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} reduced={reduced} />
+          <Layer key={layer.file} file={layer.file} reduced={reduced} driftRef={cloudRef} />
         ))}
         <PropShadows />
         {coral && <GroundShadow bot="coral" />}
@@ -418,7 +437,9 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         <rect x={-160} y={-90} width={1920} height={1080} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
         <SceneGrade />
       </g>
-      <PaperFrame />
+      <g ref={frameRef}>
+        <PaperFrame />
+      </g>
       {/* Kept hidden. Deleting this group drops the animated plates to about 12fps. */}
       <g opacity="0" pointerEvents="none" aria-hidden="true">
         <QuestionBubble big />
