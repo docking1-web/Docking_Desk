@@ -284,10 +284,11 @@ function Layer({ file, reduced, solid, driftRef }: { file: string; reduced: bool
   return <g className={!reduced && cloud ? "paint-drift" : undefined}>{image}</g>;
 }
 
-function DeskPiece({ file }: { file: string }) {
-  const x = (STAGE_W - 1920) / 2;
-  const y = (STAGE_H - 1080) / 2;
-  return <image href={paintUrl(file)} x={x} y={y} width={1920} height={1080} />;
+function DeskPiece({ file, crop }: { file: string; crop?: { x: number; y: number; w: number; h: number } }) {
+  const ox = (STAGE_W - 1920) / 2;
+  const oy = (STAGE_H - 1080) / 2;
+  if (!crop) return <image href={paintUrl(file)} x={ox} y={oy} width={1920} height={1080} />;
+  return <image href={paintUrl(file)} x={ox + crop.x} y={oy + crop.y} width={crop.w} height={crop.h} />;
 }
 
 function EnvelopePiece({ file, reduced }: { file: string; reduced: boolean }) {
@@ -423,7 +424,7 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline={false} />}
         {blue && <GroundShadow bot="blue" />}
         {blue && <PaintedBot bot="blue" parts={["legL", "legR"]} pose={pose} view={view} reduced={reduced} withOutline />}
-        <DeskPiece file="bg-4-desk-front.webp" />
+        <DeskPiece file="bg-4-desk-front.webp" crop={{ x: 0, y: 818, w: 1920, h: 48 }} />
         {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && <EnvelopePiece file="prop-envelope-back.webp" reduced={reduced} />}
         {blue && <PaintedBot bot="blue" parts={["body", "armL", "armR", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {blue && <Rim bot="blue" />}

@@ -31,11 +31,13 @@ def split_desk() -> None:
     image = np.asarray(Image.open(PACK / DESK).convert("RGBA"))
     y0, y1 = DESK_FRONT
     back = image.copy()
-    front = np.zeros_like(image)
-    front[y0:y1] = image[y0:y1]
     back[y0:y1, :, 3] = 0
+    band = image[y0:y1]
+    cols = np.where(band[..., 3] > 20)[1]
+    x0, x1 = int(cols.min()), int(cols.max()) + 1
     save(back, "bg-4-desk-back.webp")
-    save(front, "bg-4-desk-front.webp")
+    save(image[y0:y1, x0:x1].copy(), "bg-4-desk-front.webp")
+    print(f"desk front crop x {x0}-{x1} y {y0}-{y1}")
 
 
 def split_envelope() -> None:
