@@ -184,6 +184,20 @@ function GroundShadow({ bot, place }: { bot: BotName; place?: { centreX: number;
   return <SoftShadow cx={originX} cy={feetY - 4} rx={70 * scale} ry={14 * scale} />;
 }
 
+function Rim({ bot, place }: { bot: BotName; place?: { centreX: number; feetY: number } }) {
+  const { scale, originX, originY } = metrics(bot, place);
+  return <ellipse cx={originX + 34 * scale} cy={originY + 48 * scale} rx={16 * scale} ry={64 * scale} fill="#F6C08A" opacity={0.16} pointerEvents="none" />;
+}
+
+function SceneGrade() {
+  return (
+    <g pointerEvents="none">
+      <rect x={-160} y={-90} width={1920} height={1080} fill="#C4895A" opacity={0.06} />
+      <rect x={-160} y={-90} width={1920} height={1080} fill="url(#paint-vignette)" />
+    </g>
+  );
+}
+
 function PropShadows() {
   return (
     <g pointerEvents="none">
@@ -351,6 +365,10 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
             <stop offset="0" stopColor="#3A2A22" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#3A2A22" stopOpacity="0" />
           </radialGradient>
+          <radialGradient id="paint-vignette" cx="50%" cy="45%" r="68%">
+            <stop offset="58%" stopColor="#5A3A28" stopOpacity="0" />
+            <stop offset="100%" stopColor="#5A3A28" stopOpacity="0.2" />
+          </radialGradient>
         </defs>
         {layers.filter((layer) => layer.order < 4 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} reduced={reduced} />
@@ -358,12 +376,14 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         <PropShadows />
         {coral && <GroundShadow bot="coral" />}
         {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        {coral && <Rim bot="coral" />}
         {layers.filter((layer) => layer.order === 4 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
         {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline={false} />}
         {blue && <GroundShadow bot="blue" />}
         {blue && <PaintedBot bot="blue" parts={["legL", "legR", "body", "armL", "armR", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        {blue && <Rim bot="blue" />}
         {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && (
           <g className={reduced ? undefined : "paint-bob"}>
             <image
@@ -389,12 +409,14 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
             point={view !== "pop" && sagePose !== "idle" && sagePose !== "done"}
           />
         )}
+        {sage && <Rim bot="sage" place={sagePlace} />}
         <ellipse cx="1360" cy="210" rx="180" ry="80" fill="url(#paint-lamp)" />
         {layers.filter((layer) => layer.order === 5 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
         <SolidHills />
         <rect x={-160} y={-90} width={1920} height={1080} fill="url(#paint-fiber)" opacity="0.06" pointerEvents="none" />
+        <SceneGrade />
       </g>
       <PaperFrame />
       {/* Kept hidden. Deleting this group drops the animated plates to about 12fps. */}
