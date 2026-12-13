@@ -170,9 +170,28 @@ function BentPoint({ bot, place, reduced }: { bot: BotName; place?: { centreX: n
   );
 }
 
+function SoftShadow({ cx, cy, rx, ry }: { cx: number; cy: number; rx: number; ry: number }) {
+  return (
+    <g pointerEvents="none">
+      <ellipse cx={cx} cy={cy + 8} rx={rx * 1.45} ry={ry * 2.1} fill="url(#paint-ambient)" />
+      <ellipse cx={cx + 1.5} cy={cy + 2} rx={rx * 0.7} ry={ry * 0.65} fill="url(#paint-contact)" />
+    </g>
+  );
+}
+
 function GroundShadow({ bot, place }: { bot: BotName; place?: { centreX: number; feetY: number } }) {
   const { scale, originX, feetY } = metrics(bot, place);
-  return <ellipse cx={originX} cy={feetY - 6} rx={78 * scale} ry={16 * scale} fill="#6B4A33" opacity={0.2} />;
+  return <SoftShadow cx={originX} cy={feetY - 4} rx={70 * scale} ry={14 * scale} />;
+}
+
+function PropShadows() {
+  return (
+    <g pointerEvents="none">
+      <SoftShadow cx={400} cy={768} rx={200} ry={16} />
+      <SoftShadow cx={1140} cy={800} rx={110} ry={16} />
+      <SoftShadow cx={1480} cy={820} rx={80} ry={16} />
+    </g>
+  );
 }
 
 function PaintedBot({
@@ -323,10 +342,20 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
             <stop offset="0" stopColor="#F6C08A" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#F6C08A" stopOpacity="0" />
           </radialGradient>
+          <radialGradient id="paint-contact" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#3A2A22" stopOpacity="0.12" />
+            <stop offset="65%" stopColor="#3A2A22" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#3A2A22" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="paint-ambient" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#3A2A22" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#3A2A22" stopOpacity="0" />
+          </radialGradient>
         </defs>
         {layers.filter((layer) => layer.order < 4 && show(layer.file)).map((layer) => (
           <Layer key={layer.file} file={layer.file} reduced={reduced} />
         ))}
+        <PropShadows />
         {coral && <GroundShadow bot="coral" />}
         {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {layers.filter((layer) => layer.order === 4 && show(layer.file)).map((layer) => (
