@@ -284,6 +284,29 @@ function Layer({ file, reduced, solid, driftRef }: { file: string; reduced: bool
   return <g className={!reduced && cloud ? "paint-drift" : undefined}>{image}</g>;
 }
 
+function DeskPiece({ file }: { file: string }) {
+  const x = (STAGE_W - 1920) / 2;
+  const y = (STAGE_H - 1080) / 2;
+  return <image href={paintUrl(file)} x={x} y={y} width={1920} height={1080} />;
+}
+
+function EnvelopePiece({ file, reduced }: { file: string; reduced: boolean }) {
+  const envelope = paintManifest.props.envelope;
+  const { originX, originY } = metrics("blue");
+  return (
+    <g className={reduced ? undefined : "paint-bob"}>
+      <image
+        href={paintUrl(file)}
+        x={originX - envelope.pivot[0] * 0.62 * GAIN}
+        y={originY + 70 - envelope.pivot[1] * 0.62 * GAIN}
+        width={envelope.width * 0.62 * GAIN}
+        height={envelope.height * 0.62 * GAIN}
+        transform={`rotate(${envelope.suggestedAngle} ${originX} ${originY + 70})`}
+      />
+    </g>
+  );
+}
+
 function QuestionBubble({ big }: { big?: boolean }) {
   const s = big ? 3 : 1;
   return (
@@ -396,25 +419,15 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         {coral && <GroundShadow bot="coral" />}
         {coral && <PaintedBot bot="coral" parts={["legL", "legR", "body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {coral && <Rim bot="coral" />}
-        {layers.filter((layer) => layer.order === 4 && show(layer.file)).map((layer) => (
-          <Layer key={layer.file} file={layer.file} reduced={reduced} />
-        ))}
+        <DeskPiece file="bg-4-desk-back.webp" />
         {coral && <PaintedBot bot="coral" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline={false} />}
         {blue && <GroundShadow bot="blue" />}
-        {blue && <PaintedBot bot="blue" parts={["legL", "legR", "body", "armL", "armR", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        {blue && <PaintedBot bot="blue" parts={["legL", "legR"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        <DeskPiece file="bg-4-desk-front.webp" />
+        {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && <EnvelopePiece file="prop-envelope-back.webp" reduced={reduced} />}
+        {blue && <PaintedBot bot="blue" parts={["body", "armL", "armR", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {blue && <Rim bot="blue" />}
-        {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && (
-          <g className={reduced ? undefined : "paint-bob"}>
-            <image
-              href={paintUrl(envelope.file)}
-              x={metrics("blue").originX - envelope.pivot[0] * 0.62 * GAIN}
-              y={metrics("blue").originY + 70 - envelope.pivot[1] * 0.62 * GAIN}
-              width={envelope.width * 0.62 * GAIN}
-              height={envelope.height * 0.62 * GAIN}
-              transform={`rotate(${envelope.suggestedAngle} ${metrics("blue").originX} ${metrics("blue").originY + 70})`}
-            />
-          </g>
-        )}
+        {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && <EnvelopePiece file="prop-envelope-front.webp" reduced={reduced} />}
         {sage && <GroundShadow bot="sage" place={sagePlace} />}
         {sage && (
           <PaintedBot
