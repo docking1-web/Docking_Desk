@@ -1292,6 +1292,12 @@ h2 {
     top: calc(100cqi * 9 / 16);
     bottom: auto;
   }
+  .app.view-full .paper-ask {
+    left: 16px;
+    right: auto;
+    top: 16px;
+    max-width: calc(100% - 32px);
+  }
 }
 
 @media (max-width: 900px) {
