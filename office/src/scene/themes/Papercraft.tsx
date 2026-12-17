@@ -1,5 +1,7 @@
 import type { Activity } from "../../feed/types";
 import type { SceneProps } from "../present";
+import { PaintedOrb, PaintedScene, paintedOrbReady } from "./PaintedScene";
+import { botReady, usePaintedPack } from "./paintedPack";
 
 /**
  * Cut-paper workshop. One soft shadow per layer, one shared fibre tile.
@@ -260,6 +262,8 @@ function Arms({ job, pose, color, shade }: { job: Intent; pose: Pose; color: str
 }
 
 export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
+  const pack = usePaintedPack();
+  if (pack && paintedOrbReady(pack.ok)) return <PaintedOrb needsYou={needsYou} />;
   return (
     <svg className="orb-face" viewBox="0 0 120 120" role="img" aria-label={needsYou ? "Needs you" : "Bot"}>
       <circle cx="60" cy="60" r="64" fill="#F7E7D5" />
@@ -299,7 +303,23 @@ export function PapercraftOrb({ needsYou }: { needsYou: boolean }) {
   );
 }
 
-export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
+export function Papercraft(props: SceneProps) {
+  const pack = usePaintedPack();
+  if (pack && botReady(pack, "coral") && layerReadySafe(pack.ok)) {
+    return <PaintedScene {...props} packOk={pack.ok} />;
+  }
+  return (
+    <g transform="translate(160 90) scale(1.6 1.40625)">
+      <VectorPapercraft {...props} />
+    </g>
+  );
+}
+
+function layerReadySafe(ok: ReadonlySet<string>): boolean {
+  return ok.has("bg-1-wall-sky-hills.webp");
+}
+
+function VectorPapercraft({ activity, needsYou, reduced, view }: SceneProps) {
   const pose = poseFor(activity, needsYou);
   const quiet = pose === "idle";
   if (view === "pop") {
@@ -505,21 +525,6 @@ export function Papercraft({ activity, needsYou, reduced, view }: SceneProps) {
       <Sheet d="M860 560 C920 500 1000 530 980 600 C940 630 880 620 860 590 Z" fill="#A5A383" tone="#8E8C6C" />
       <rect x="36" y="28" width="928" height="584" fill="url(#room-shade)" pointerEvents="none" />
       <rect x="18" y="14" width="964" height="612" rx="16" fill="none" stroke="#F7E7D5" strokeWidth="36" />
-
-      {needsYou && (
-        <g>
-          <path d="M210 150 h168 a14 14 0 0 1 14 14 v32 a14 14 0 0 1 -14 14 h-78 l-16 16 v-16 h-74 a14 14 0 0 1 -14 -14 v-32 a14 14 0 0 1 14 -14 z" fill="#EFE0CE" stroke="#EBD9C4" />
-          <rect x="228" y="162" width="56" height="26" rx="13" fill="#EEAF87" />
-          <rect x="292" y="162" width="56" height="26" rx="13" fill="#D8CBD0" />
-          <text x="256" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
-            Yes
-          </text>
-          <text x="320" y="180" textAnchor="middle" fill="#3A2A22" fontSize="15" fontFamily="Outfit, sans-serif">
-            No
-          </text>
-        </g>
-      )}
-
       <Fibres />
     </g>
   );
