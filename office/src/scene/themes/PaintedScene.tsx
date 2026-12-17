@@ -293,13 +293,13 @@ function DeskPiece({ file, crop }: { file: string; crop?: { x: number; y: number
   return <image href={paintUrl(file)} x={ox + crop.x} y={oy + crop.y} width={crop.w} height={crop.h} />;
 }
 
-function EnvelopePiece({ file, reduced }: { file: string; reduced: boolean }) {
+function EnvelopePiece({ file }: { file: string; reduced: boolean }) {
   const envelope = paintManifest.props.envelope;
   const { originX, originY } = metrics("blue");
   const held = 0.93;
   const lift = 132;
   return (
-    <g className={reduced ? undefined : "paint-bob"}>
+    <g>
       <image
         href={paintUrl(file)}
         x={originX - envelope.pivot[0] * held * GAIN}
