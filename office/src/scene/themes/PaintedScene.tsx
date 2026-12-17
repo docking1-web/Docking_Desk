@@ -300,7 +300,7 @@ function EnvelopePiece({ file }: { file: string; reduced: boolean }) {
   const { originX, originY } = metrics("blue");
   const held = 0.62 * 1.15;
   const lift = 150;
-  const shift = 34;
+  const shift = 18;
   const tilt = -10;
   return (
     <g>
