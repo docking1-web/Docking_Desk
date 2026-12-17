@@ -1295,8 +1295,15 @@ h2 {
   .app.view-full .paper-ask {
     left: 16px;
     right: auto;
-    top: 16px;
+    top: calc(100vw * 9 / 16 + 108px);
     max-width: calc(100% - 32px);
+  }
+  .app.view-full .paper-ask::after {
+    top: -14px;
+    bottom: auto;
+    left: 42px;
+    border-width: 0 12px 16px;
+    border-color: transparent transparent #efe0ce;
   }
 }
 
