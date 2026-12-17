@@ -218,6 +218,7 @@ function PaintedBot({
   withOutline,
   place,
   point,
+  still,
 }: {
   bot: BotName;
   parts: PartName[];
@@ -227,6 +228,7 @@ function PaintedBot({
   withOutline: boolean;
   place?: { centreX: number; feetY: number };
   point?: boolean;
+  still?: boolean;
 }) {
   const angles = armAngles(bot, pose, view);
   const ordered = [...parts].sort((a, b) => paintManifest.bots[bot].parts[a].z - paintManifest.bots[bot].parts[b].z);
@@ -260,7 +262,7 @@ function PaintedBot({
     />
   );
   return (
-    <g className={!reduced && bot === "blue" && pose !== "idle" && pose !== "done" ? "paint-bob" : undefined}>
+    <g className={!still && !reduced && bot === "blue" && pose !== "idle" && pose !== "done" ? "paint-bob" : undefined}>
       {withOutline && shown.filter((part) => !skipOutline(part)).map((part) => sprite(part, true))}
       {shown.map((part) => sprite(part, false))}
       {bend && <BentPoint bot={bot} place={place} reduced={reduced} />}
@@ -330,7 +332,7 @@ function BlueGrip({ pose, reduced }: { pose: Pose; reduced: boolean }) {
         <rect x={x + w - grip} y={y + h * 0.42} width={grip + 8} height={h * 0.62} />
       </clipPath>
       <g clipPath="url(#blue-grip)">
-        <PaintedBot bot="blue" parts={["armL", "armR"]} pose={pose} view="full" reduced={reduced} withOutline />
+        <PaintedBot bot="blue" parts={["armL", "armR"]} pose={pose} view="full" reduced={reduced} withOutline={false} still />
       </g>
     </g>
   );
