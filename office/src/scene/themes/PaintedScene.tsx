@@ -244,7 +244,7 @@ function PaintedBot({
   const nudgeFor = (part: PartName) => {
     if (!part.startsWith("arm")) return undefined;
     if (bot === "coral") return part === "armL" ? { x: 16, y: 12 } : { x: -12, y: 4 };
-    if (bot === "blue") return part === "armL" ? { x: -46, y: 8 } : { x: 46, y: 8 };
+    if (bot === "blue") return part === "armL" ? { x: -28, y: 10 } : { x: 28, y: 10 };
     return undefined;
   };
   const sprite = (part: PartName, outline: boolean) => (
@@ -296,7 +296,7 @@ function DeskPiece({ file, crop }: { file: string; crop?: { x: number; y: number
 function EnvelopePiece({ file }: { file: string; reduced: boolean }) {
   const envelope = paintManifest.props.envelope;
   const { originX, originY } = metrics("blue");
-  const held = 0.93;
+  const held = 0.62 * 1.3;
   const lift = 132;
   return (
     <g>
