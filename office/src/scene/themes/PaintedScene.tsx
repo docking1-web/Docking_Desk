@@ -248,7 +248,7 @@ function PaintedBot({
   const nudgeFor = (part: PartName) => {
     if (!part.startsWith("arm")) return undefined;
     if (bot === "coral") return part === "armL" ? { x: 16, y: 12 } : { x: -12, y: 4 };
-    if (bot === "blue") return part === "armL" ? { x: -16, y: 12 } : { x: 16, y: 12 };
+    if (bot === "blue") return part === "armL" ? { x: -30, y: 22 } : { x: 30, y: 22 };
     return undefined;
   };
   const sprite = (part: PartName, outline: boolean) => (
@@ -297,10 +297,10 @@ function DeskPiece({ file, crop }: { file: string; crop?: { x: number; y: number
   return <image href={paintUrl(file)} x={ox + crop.x} y={oy + crop.y} width={crop.w} height={crop.h} />;
 }
 
-const ENVELOPE_HELD = 0.62 * 1.15;
-const ENVELOPE_LIFT = 150;
-const ENVELOPE_SHIFT = 18;
-const ENVELOPE_TILT = -10;
+const ENVELOPE_HELD = 0.622;
+const ENVELOPE_LIFT = 96;
+const ENVELOPE_SHIFT = -10;
+const ENVELOPE_TILT = -6;
 
 function bakeEnvelope(img: HTMLImageElement, pxPerUnit: number): Promise<{ url: string; uw: number; uh: number } | null> {
   const envelope = paintManifest.props.envelope;
