@@ -246,7 +246,7 @@ function PaintedBot({
   const nudgeFor = (part: PartName) => {
     if (!part.startsWith("arm")) return undefined;
     if (bot === "coral") return part === "armL" ? { x: 16, y: 12 } : { x: -12, y: 4 };
-    if (bot === "blue") return part === "armL" ? { x: 10, y: 16 } : { x: -10, y: 16 };
+    if (bot === "blue") return part === "armL" ? { x: -16, y: 12 } : { x: 16, y: 12 };
     return undefined;
   };
   const sprite = (part: PartName, outline: boolean) => (
@@ -299,41 +299,19 @@ function EnvelopePiece({ file }: { file: string; reduced: boolean }) {
   const envelope = paintManifest.props.envelope;
   const { originX, originY } = metrics("blue");
   const held = 0.62 * 1.15;
-  const lift = 132;
-  const tilt = -7;
+  const lift = 150;
+  const shift = 34;
+  const tilt = -10;
   return (
     <g>
       <image
         href={paintUrl(file)}
-        x={originX - envelope.pivot[0] * held * GAIN}
+        x={originX + shift - envelope.pivot[0] * held * GAIN}
         y={originY + lift - envelope.pivot[1] * held * GAIN}
         width={envelope.width * held * GAIN}
         height={envelope.height * held * GAIN}
-        transform={`rotate(${tilt} ${originX} ${originY + lift})`}
+        transform={`rotate(${tilt} ${originX + shift} ${originY + lift})`}
       />
-    </g>
-  );
-}
-
-function BlueGrip({ pose, reduced }: { pose: Pose; reduced: boolean }) {
-  const envelope = paintManifest.props.envelope;
-  const { originX, originY } = metrics("blue");
-  const held = 0.62 * 1.15;
-  const lift = 132;
-  const w = envelope.width * held * GAIN;
-  const h = envelope.height * held * GAIN;
-  const x = originX - envelope.pivot[0] * held * GAIN;
-  const y = originY + lift - envelope.pivot[1] * held * GAIN;
-  const grip = w * 0.16;
-  return (
-    <g pointerEvents="none">
-      <clipPath id="blue-grip">
-        <rect x={x - 6} y={y + h * 0.42} width={grip + 6} height={h * 0.62} />
-        <rect x={x + w - grip} y={y + h * 0.42} width={grip + 8} height={h * 0.62} />
-      </clipPath>
-      <g clipPath="url(#blue-grip)">
-        <PaintedBot bot="blue" parts={["armL", "armR"]} pose={pose} view="full" reduced={reduced} withOutline={false} still />
-      </g>
     </g>
   );
 }
@@ -458,7 +436,6 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         {blue && <PaintedBot bot="blue" parts={["body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {blue && <PaintedBot bot="blue" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline />}
         {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && <EnvelopePiece file={envelope.file} reduced={reduced} />}
-        {blue && pose !== "idle" && pose !== "done" && <BlueGrip pose={pose} reduced={reduced} />}
         {blue && <Rim bot="blue" />}
         {sage && <GroundShadow bot="sage" place={sagePlace} />}
         {sage && (
