@@ -93,7 +93,7 @@ function armAngles(bot: BotName, pose: Pose, view: SceneProps["view"]): Record<P
   if (pose === "idle") return hang;
   if (pose === "done") return { ...hang, armL: -58, armR: 58 };
   if (bot === "coral") return { ...hang, armL: 20, armR: 8 };
-  if (bot === "blue") return { ...hang, armL: -38, armR: 38, legL: -18, legR: 16 };
+  if (bot === "blue") return { ...hang, armL: 26, armR: -26, legL: -18, legR: 16 };
   if (view === "pop") return { ...hang, armL: 8, armR: -78 };
   return { ...hang, armL: 58, armR: 8 };
 }
@@ -242,8 +242,10 @@ function PaintedBot({
     return undefined;
   };
   const nudgeFor = (part: PartName) => {
-    if (bot !== "coral" || !part.startsWith("arm")) return undefined;
-    return part === "armL" ? { x: 16, y: 12 } : { x: -12, y: 4 };
+    if (!part.startsWith("arm")) return undefined;
+    if (bot === "coral") return part === "armL" ? { x: 16, y: 12 } : { x: -12, y: 4 };
+    if (bot === "blue") return part === "armL" ? { x: -10, y: 18 } : { x: 10, y: 18 };
+    return undefined;
   };
   const sprite = (part: PartName, outline: boolean) => (
     <PartSprite
