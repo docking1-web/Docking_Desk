@@ -153,6 +153,7 @@ export function StageFrame({
           )}
           {paintedAsk && choices.length > 0 && ask && (
             <div className="paper-ask" role="group" aria-label={ask.question}>
+              <span className="paper-ask-who">Coral asks</span>
               {choices.map((choice) => (
                 <button
                   key={choice.id}
