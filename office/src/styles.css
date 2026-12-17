@@ -868,6 +868,11 @@ h2 {
 }
 .scene-raster svg,
 .orb-face { display: block; width: 100%; height: 100%; }
+.scene-raster > .envelope-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .scene-swap { animation: scene-in 280ms ease-out; }
 @keyframes scene-in { from { opacity: 0; } to { opacity: 1; } }
 

@@ -1,6 +1,8 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type Ref } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from "react";
 import type { SceneProps } from "../present";
 import type { Activity } from "../../feed/types";
+import { chooseDpr } from "../../view/backing";
 import {
   STAGE_H,
   STAGE_W,
@@ -295,25 +297,120 @@ function DeskPiece({ file, crop }: { file: string; crop?: { x: number; y: number
   return <image href={paintUrl(file)} x={ox + crop.x} y={oy + crop.y} width={crop.w} height={crop.h} />;
 }
 
+const ENVELOPE_HELD = 0.62 * 1.15;
+const ENVELOPE_LIFT = 150;
+const ENVELOPE_SHIFT = 18;
+const ENVELOPE_TILT = -10;
+
+function bakeEnvelope(img: HTMLImageElement, pxPerUnit: number): Promise<{ url: string; uw: number; uh: number } | null> {
+  const envelope = paintManifest.props.envelope;
+  const w = envelope.width * ENVELOPE_HELD * GAIN * pxPerUnit;
+  const h = envelope.height * ENVELOPE_HELD * GAIN * pxPerUnit;
+  if (w < 2 || h < 2) return Promise.resolve(null);
+  const tilt = (ENVELOPE_TILT * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(tilt));
+  const sin = Math.abs(Math.sin(tilt));
+  const rw = Math.max(1, Math.ceil(w * cos + h * sin));
+  const rh = Math.max(1, Math.ceil(w * sin + h * cos));
+  const canvas = document.createElement("canvas");
+  canvas.width = rw;
+  canvas.height = rh;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return Promise.resolve(null);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.translate(rw / 2, rh / 2);
+  ctx.rotate(tilt);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        resolve(null);
+        return;
+      }
+      resolve({ url: URL.createObjectURL(blob), uw: rw / pxPerUnit, uh: rh / pxPerUnit });
+    }, "image/png");
+  });
+}
+
 function EnvelopePiece({ file }: { file: string; reduced: boolean }) {
+  const anchor = useRef<SVGGElement>(null);
+  const [baked, setBaked] = useState<{ url: string; uw: number; uh: number } | null>(null);
+  const [slot, setSlot] = useState<{ host: HTMLElement; par: string } | null>(null);
   const envelope = paintManifest.props.envelope;
   const { originX, originY } = metrics("blue");
-  const held = 0.62 * 1.15;
-  const lift = 150;
-  const shift = 18;
-  const tilt = -10;
-  return (
-    <g>
-      <image
-        href={paintUrl(file)}
-        x={originX + shift - envelope.pivot[0] * held * GAIN}
-        y={originY + lift - envelope.pivot[1] * held * GAIN}
-        width={envelope.width * held * GAIN}
-        height={envelope.height * held * GAIN}
-        transform={`rotate(${tilt} ${originX + shift} ${originY + lift})`}
-      />
-    </g>
-  );
+  const cx = originX + ENVELOPE_SHIFT;
+  const cy = originY + ENVELOPE_LIFT;
+  useEffect(() => {
+    const node = anchor.current;
+    const view = node?.ownerDocument.defaultView ?? window;
+    const svg = node?.ownerSVGElement;
+    const stage = svg?.closest(".stage") as HTMLElement | null;
+    const host = svg?.parentElement;
+    if (!stage) return;
+    if (svg && host && !svg.classList.contains("envelope-layer")) {
+      setSlot({ host, par: svg.getAttribute("preserveAspectRatio") || "xMidYMid meet" });
+    }
+    let dead = false;
+    let gen = 0;
+    let px = 0;
+    let current = "";
+    const img = new Image();
+    const rebuild = () => {
+      if (!img.complete || img.naturalWidth < 1 || dead) return;
+      const dpr = chooseDpr(stage.clientWidth, stage.clientHeight, view.devicePixelRatio || 1);
+      const fit = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1080);
+      const next = fit * dpr;
+      if (next < 0.05 || Math.abs(next - px) < 0.01) return;
+      px = next;
+      const token = ++gen;
+      void bakeEnvelope(img, next).then((nextBake) => {
+        if (dead || token !== gen) {
+          if (nextBake) URL.revokeObjectURL(nextBake.url);
+          return;
+        }
+        if (current) URL.revokeObjectURL(current);
+        current = nextBake?.url ?? "";
+        if (nextBake) setBaked(nextBake);
+      });
+    };
+    img.onload = () => {
+      px = 0;
+      rebuild();
+    };
+    img.src = paintUrl(file);
+    const observer = new view.ResizeObserver(rebuild);
+    observer.observe(stage);
+    return () => {
+      dead = true;
+      observer.disconnect();
+      if (current) URL.revokeObjectURL(current);
+    };
+  }, [file]);
+  if (!baked) {
+    return (
+      <g ref={anchor}>
+        <image
+          href={paintUrl(file)}
+          x={cx - envelope.pivot[0] * ENVELOPE_HELD * GAIN}
+          y={cy - envelope.pivot[1] * ENVELOPE_HELD * GAIN}
+          width={envelope.width * ENVELOPE_HELD * GAIN}
+          height={envelope.height * ENVELOPE_HELD * GAIN}
+          transform={`rotate(${ENVELOPE_TILT} ${cx} ${cy})`}
+        />
+      </g>
+    );
+  }
+  const still = <image href={baked.url} x={cx - baked.uw / 2} y={cy - baked.uh / 2} width={baked.uw} height={baked.uh} />;
+  if (slot) {
+    return createPortal(
+      <svg className="envelope-layer" viewBox="-160 -90 1920 1080" preserveAspectRatio={slot.par} aria-hidden="true">
+        <g ref={anchor}>{still}</g>
+      </svg>,
+      slot.host,
+    );
+  }
+  return <g ref={anchor}>{still}</g>;
 }
 
 function QuestionBubble({ big }: { big?: boolean }) {
