@@ -244,7 +244,7 @@ function PaintedBot({
   const nudgeFor = (part: PartName) => {
     if (!part.startsWith("arm")) return undefined;
     if (bot === "coral") return part === "armL" ? { x: 16, y: 12 } : { x: -12, y: 4 };
-    if (bot === "blue") return part === "armL" ? { x: -10, y: 18 } : { x: 10, y: 18 };
+    if (bot === "blue") return part === "armL" ? { x: -46, y: 8 } : { x: 46, y: 8 };
     return undefined;
   };
   const sprite = (part: PartName, outline: boolean) => (
@@ -296,15 +296,16 @@ function DeskPiece({ file, crop }: { file: string; crop?: { x: number; y: number
 function EnvelopePiece({ file, reduced }: { file: string; reduced: boolean }) {
   const envelope = paintManifest.props.envelope;
   const { originX, originY } = metrics("blue");
-  const lift = 18;
+  const held = 0.93;
+  const lift = 132;
   return (
     <g className={reduced ? undefined : "paint-bob"}>
       <image
         href={paintUrl(file)}
-        x={originX - envelope.pivot[0] * 0.62 * GAIN}
-        y={originY + lift - envelope.pivot[1] * 0.62 * GAIN}
-        width={envelope.width * 0.62 * GAIN}
-        height={envelope.height * 0.62 * GAIN}
+        x={originX - envelope.pivot[0] * held * GAIN}
+        y={originY + lift - envelope.pivot[1] * held * GAIN}
+        width={envelope.width * held * GAIN}
+        height={envelope.height * held * GAIN}
         transform={`rotate(${envelope.suggestedAngle} ${originX} ${originY + lift})`}
       />
     </g>
@@ -429,8 +430,8 @@ export function PaintedScene({ activity, needsYou, reduced, view, packOk }: Scen
         {blue && <PaintedBot bot="blue" parts={["legL", "legR"]} pose={pose} view={view} reduced={reduced} withOutline />}
         <DeskPiece file="bg-4-desk-front.webp" crop={{ x: 0, y: 818, w: 1920, h: 48 }} />
         {blue && <PaintedBot bot="blue" parts={["body", "head"]} pose={pose} view={view} reduced={reduced} withOutline />}
-        {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && <EnvelopePiece file={envelope.file} reduced={reduced} />}
         {blue && <PaintedBot bot="blue" parts={["armL", "armR"]} pose={pose} view={view} reduced={reduced} withOutline />}
+        {blue && pack.ok.has(envelope.file) && pose !== "idle" && pose !== "done" && <EnvelopePiece file={envelope.file} reduced={reduced} />}
         {blue && <Rim bot="blue" />}
         {sage && <GroundShadow bot="sage" place={sagePlace} />}
         {sage && (
