@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Engine, EngineSnapshot } from "../engine/engine";
 import { ACTIVITY_LABEL, type DeskDay } from "../feed/types";
 import { eventAt } from "../feed/time";
+import type { StatusKind } from "../feed/statusSource";
+import { recordAnswer } from "../feed/answers";
 import { SceneStage, type StageView } from "../scene/SceneStage";
 import { activityFromBot, presentWorld } from "../scene/present";
 import { THEMES, type ThemeId } from "../scene/themes";
 import { Scrubber } from "../ui/Scrubber";
 import { SidePanel } from "../ui/SidePanel";
+import type { FeedStatus } from "./hooks";
 import { useChromeIdle, useFullscreen } from "./hooks";
 import { dockStartsHidden } from "./layout";
 import { openScenePopout } from "./openPopout";
@@ -32,6 +35,11 @@ export function StageFrame({
   theme,
   onTheme,
   reduced,
+  reducedMotion = false,
+  paused = false,
+  onToggleMotion,
+  feed,
+  onFeedKind,
   popout,
 }: {
   engine: Engine;
@@ -41,6 +49,11 @@ export function StageFrame({
   theme: ThemeId;
   onTheme: (theme: ThemeId) => void;
   reduced: boolean;
+  reducedMotion?: boolean;
+  paused?: boolean;
+  onToggleMotion?: () => void;
+  feed?: FeedStatus;
+  onFeedKind?: (kind: StatusKind) => void;
   popout: boolean;
 }) {
   const rootRef = useRef<HTMLElement | null>(null);
@@ -51,17 +64,19 @@ export function StageFrame({
   const [askOpen, setAskOpen] = useState(false);
   const scene = presentWorld(snap.world);
   const current = day ? eventAt(day.events, snap.minute) : null;
-  const ask = scene ? snap.world.bots[scene.botId]?.ask : undefined;
+  const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
+  const asking = bots.find((bot) => bot.ask) ?? (scene ? snap.world.bots[scene.botId] : undefined);
+  const ask = asking?.ask;
   const choices = ask?.choices ?? [];
   const popAsk = popout || view === "pop";
   useEffect(() => {
     if (!popAsk || choices.length === 0) setAskOpen(false);
   }, [popAsk, choices.length]);
-  const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
-  const hideChrome = !reduced && !details;
-  const quietDock = !reduced && dockStartsHidden(view, popout);
+  const hideChrome = !reducedMotion && !details;
+  const quietDock = !reducedMotion && dockStartsHidden(view, popout);
   const idle = useChromeIdle(rootRef, hideChrome, snap.playing, quietDock);
   const paintedAsk = theme === "papercraft" && view === "full" && !popout;
+  const live = Boolean(feed?.live);
 
   const seek = useCallback((minute: number) => engine.seek(minute), [engine]);
   useEffect(() => {
@@ -73,14 +88,23 @@ export function StageFrame({
     const observer = new ResizeObserver(apply);
     observer.observe(dock);
     return () => observer.disconnect();
-  }, [day, view]);
+  }, [day, view, live]);
 
   const answer = useCallback(
     (choiceId: string, label: string) => {
-      if (!scene) return;
-      engine.answer({ botId: scene.botId, choiceId, answer: label, source: "touch" });
+      const botId = asking?.id ?? scene?.botId;
+      if (!botId || !ask) return;
+      engine.answer({ botId, choiceId, answer: label, source: "touch" });
+      recordAnswer({
+        questionId: ask.eventId,
+        botId,
+        choiceId,
+        answer: label,
+        source: "touch",
+        at: new Date().toISOString(),
+      });
     },
-    [engine, scene],
+    [ask, asking?.id, engine, scene?.botId],
   );
 
   useEffect(() => {
@@ -126,14 +150,27 @@ export function StageFrame({
     popout ? "popout" : "",
     idle ? "chrome-idle" : "",
     fullscreen.active ? "is-fullscreen" : "",
-    reduced ? "is-reduced" : "",
+    reducedMotion ? "is-reduced" : "",
+    paused ? "is-paused" : "",
+    live ? "is-live-feed" : "",
     choices.length > 0 ? "has-ask" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
+  const motionLabel = paused ? "Resume animation" : "Pause animation";
+
   return (
-    <main ref={rootRef} className={className} data-theme={theme} data-mode={snap.mode} data-view={view} data-playing={snap.playing ? "true" : "false"}>
+    <main
+      ref={rootRef}
+      className={className}
+      data-theme={theme}
+      data-mode={snap.mode}
+      data-view={view}
+      data-playing={snap.playing ? "true" : "false"}
+      data-feed={feed?.kind ?? "sample"}
+      data-paused={paused ? "true" : "false"}
+    >
       <div className="stage-well">
         <div className="stage-slot">
           {error && (
@@ -141,19 +178,20 @@ export function StageFrame({
               {error}
             </p>
           )}
-          {!scene && !error && <p className="banner">Opening the sample day…</p>}
+          {!scene && !error && <p className="banner">Opening the office…</p>}
           {scene && (
             <SceneStage
               theme={theme}
               scene={scene}
               reduced={reduced}
               view={popout ? "pop" : view}
+              caption={live ? scene.title : undefined}
               onOrbTap={view === "orb" && choices.length > 0 && !orbSheet ? () => setOrbSheet(true) : undefined}
             />
           )}
           {paintedAsk && choices.length > 0 && ask && (
             <div className="paper-ask" role="group" aria-label={ask.question}>
-              <span className="paper-ask-who">Coral asks</span>
+              <span className="paper-ask-who">{asking?.name ? `${asking.name} asks` : "Coral asks"}</span>
               {choices.map((choice) => (
                 <button
                   key={choice.id}
@@ -205,10 +243,10 @@ export function StageFrame({
         <div className="strip" tabIndex={0} role="region" aria-label="Bots at work">
           <div className="strip-scroll">
             {bots.map((bot) => (
-              <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}`}>
+              <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}${bot.state === "idle" || bot.state === "offline" ? " dim" : ""}`}>
                 <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
                 <span className="pill-name">{bot.name || bot.id}</span>
-                <span className="pill-meta">{ACTIVITY_LABEL[activityFromBot(bot)]}</span>
+                <span className="pill-meta">{live ? bot.title : ACTIVITY_LABEL[activityFromBot(bot)]}</span>
                 {bot.needsHuman && (bot.ask?.choices?.length ?? 0) > 0 && (
                   popAsk ? (
                     <button
@@ -226,6 +264,27 @@ export function StageFrame({
               </span>
             ))}
           </div>
+          {(popout || view === "pop") && onFeedKind && (
+            <div className="feed-switch strip-feed" role="group" aria-label="Status source">
+              <button type="button" aria-pressed={!live && !feed?.fallback} onClick={() => onFeedKind("sample")}>
+                Day
+              </button>
+              <button type="button" aria-pressed={feed?.kind === "mock" && !feed.fallback} onClick={() => onFeedKind("mock")}>
+                Mock
+              </button>
+            </div>
+          )}
+          {(popout || view === "pop") && onToggleMotion && (
+            <button
+              type="button"
+              className="motion-toggle"
+              aria-pressed={paused}
+              aria-label={motionLabel}
+              onClick={onToggleMotion}
+            >
+              {paused ? "Play" : "Pause"}
+            </button>
+          )}
           <button type="button" className="strip-open" aria-label="Details" onClick={() => setDetails(true)}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M3 4.5h12M3 9h12M3 13.5h8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -233,6 +292,34 @@ export function StageFrame({
           </button>
         </div>
       )}
+
+      <div className="glance" role="region" aria-label="Feed and animation">
+        {onFeedKind && (
+          <div className="feed-switch" role="group" aria-label="Status source">
+            <button type="button" aria-pressed={!live && !feed?.fallback} onClick={() => onFeedKind("sample")}>
+              Sample Day
+            </button>
+            <button type="button" aria-pressed={feed?.kind === "mock" && !feed.fallback} onClick={() => onFeedKind("mock")}>
+              Live Mock
+            </button>
+          </div>
+        )}
+        <p className="feed-status" role="status">
+          {feed?.label ?? "Sample day"}
+        </p>
+        {onToggleMotion && (
+          <button
+            type="button"
+            className="motion-toggle"
+            aria-pressed={paused}
+            aria-label={motionLabel}
+            onClick={onToggleMotion}
+          >
+            {reducedMotion ? "Paused" : paused ? "Resume" : "Pause"}
+          </button>
+        )}
+        {reducedMotion && <span className="feed-status">Reduced motion</span>}
+      </div>
 
       <nav className={`dock${idle ? " is-idle" : ""}`} aria-label="Playback and view">
         <div className="view-switch" role="group" aria-label="Scene size">
@@ -242,7 +329,7 @@ export function StageFrame({
             </button>
           ))}
         </div>
-        {!day && (
+        {!day && !live && (
           <button type="button" className="play" onClick={() => engine.togglePlay()}>
             {snap.playing ? "Pause" : "Play"}
           </button>
@@ -267,6 +354,23 @@ export function StageFrame({
             }}
           />
         )}
+        {live && (
+          <div className="live-dock">
+            <button type="button" className="ghost" aria-pressed={fullscreen.active} onClick={fullscreen.toggle}>
+              {fullscreen.active ? "Exit full screen" : "Full screen"}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setView("pop");
+                void openScenePopout(engine, theme);
+              }}
+            >
+              Pop out
+            </button>
+          </div>
+        )}
       </nav>
 
       <div className={`drawer${details ? " is-open" : ""}`} role="dialog" aria-label="Desk details" inert={details ? undefined : true}>
@@ -276,9 +380,36 @@ export function StageFrame({
         {day && current && (
           <SidePanel event={current} events={day.events} onSeek={seek} onAnswer={answer} />
         )}
+        {live && (
+          <aside className="side">
+            <p className="eyebrow">Live status</p>
+            <h2>{feed?.label ?? "Live feed"}</h2>
+            <ul className="live-bots">
+              {bots.map((bot) => (
+                <li key={bot.id}>
+                  <strong>{bot.name || bot.id}</strong>
+                  <span>{bot.title}</span>
+                </li>
+              ))}
+            </ul>
+            {ask?.choices && ask.choices.length > 0 && (
+              <div className="choices" role="group" aria-label={ask.question}>
+                <p className="choices-q">{ask.question}</p>
+                <div className="choices-row">
+                  {ask.choices.map((choice) => (
+                    <button key={choice.id} type="button" className="ghost" onClick={() => answer(choice.id, choice.label)}>
+                      {choice.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
+        )}
         <p className="legal drawer-legal">
-          General market commentary. Not financial advice. The office is a viewer: it does not trade, post, or send
-          messages.
+          {live
+            ? "The office is a viewer. Live mock tasks stay on software, design, research, and docs."
+            : "General market commentary. Not financial advice. The office is a viewer: it does not trade, post, or send messages."}
         </p>
       </div>
     </main>

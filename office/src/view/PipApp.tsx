@@ -13,7 +13,8 @@ function chooseTheme(theme: ThemeId) {
 export function PipApp({ engine }: { engine: Engine }) {
   const snap = useEngineSnapshot(engine);
   const stage = useSyncExternalStore(subscribeStage, getStage, getStage);
-  const reduced = usePrefersReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
+  const paused = stage.reduced || reducedMotion;
   return (
     <StageFrame
       engine={engine}
@@ -22,7 +23,9 @@ export function PipApp({ engine }: { engine: Engine }) {
       error={null}
       theme={stage.theme}
       onTheme={chooseTheme}
-      reduced={reduced}
+      reduced={paused}
+      reducedMotion={reducedMotion}
+      paused={paused}
       popout
     />
   );

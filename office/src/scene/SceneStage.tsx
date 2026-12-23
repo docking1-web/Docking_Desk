@@ -16,12 +16,14 @@ export const SceneStage = memo(function SceneStage({
   reduced,
   view,
   onOrbTap,
+  caption,
 }: {
   theme: ThemeId;
   scene: SceneView;
   reduced: boolean;
   view: StageView;
   onOrbTap?: () => void;
+  caption?: string;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(view !== "full");
@@ -60,7 +62,7 @@ export const SceneStage = memo(function SceneStage({
             viewBox={theme === "papercraft" ? "-160 -90 1920 1080" : "0 0 1000 640"}
             preserveAspectRatio={compact && view === "full" ? "xMidYMin meet" : "xMidYMid meet"}
             role="img"
-            aria-label={`${name}. The agent is ${ACTIVITY_LABEL[activity]}.`}
+            aria-label={`${name}. The agent is ${caption || ACTIVITY_LABEL[activity]}.`}
           >
             <Scene
               activity={activity}
@@ -78,7 +80,7 @@ export const SceneStage = memo(function SceneStage({
         {view === "full" && theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
         {compact && view !== "orb" && (
           <p className="stage-summary">
-            {[tag, levels?.line, ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
+            {[tag, levels?.line, caption || ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
           </p>
         )}
         {view === "full" && (

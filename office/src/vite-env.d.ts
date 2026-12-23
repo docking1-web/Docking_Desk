@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_FEED_URL?: string;
+  readonly VITE_STATUS_URL?: string;
+  readonly VITE_ANSWER_URL?: string;
 }
 
 /** Chrome and Edge. Absent in other browsers, which use a plain popup instead. */
