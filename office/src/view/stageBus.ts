@@ -5,7 +5,7 @@ export interface StageChrome {
   reduced: boolean;
 }
 
-let state: StageChrome = { theme: "wallstreet", reduced: false };
+let state: StageChrome = { theme: "papercraft", reduced: false };
 const listeners = new Set<() => void>();
 
 /** Stable until the next publish, so a picture-in-picture root can subscribe safely. */

@@ -12,7 +12,7 @@ export interface ViewHash {
 export function readView(): ViewHash {
   const raw = window.location.hash.replace(/^#/, "");
   const [themePart, timePart] = raw.split("@");
-  const theme = themePart && isThemeId(themePart) ? themePart : "wallstreet";
+  const theme = themePart && isThemeId(themePart) ? themePart : "papercraft";
   if (timePart && /^\d{2}:\d{2}$/.test(timePart)) {
     const [hour, mins] = timePart.split(":").map(Number);
     if (hour >= 0 && hour < 24 && mins >= 0 && mins < 60) {

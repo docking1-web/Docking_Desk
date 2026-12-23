@@ -9,9 +9,10 @@ export function hideSvgLabels(stageWidth: number, stageHeight: number): boolean 
 }
 
 /**
- * Pop-out opens with the dock already hidden so it cannot cover Yes/No.
- * Orb does too: a 120px window is the whole orb, and the dock would sit on top of the tap.
+ * The dock starts hidden in every view so it does not cover the scene.
+ * Hover, tap, and keyboard focus bring it back. Reduced motion keeps it
+ * visible; that choice is made by the frame, not here.
  */
 export function dockStartsHidden(view: "full" | "pop" | "orb", popout: boolean): boolean {
-  return popout || view === "pop" || view === "orb";
+  return popout || view === "full" || view === "pop" || view === "orb";
 }

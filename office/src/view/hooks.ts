@@ -136,14 +136,22 @@ export function useChromeIdle(
       arm();
     };
     const onScene = (target: EventTarget | null) =>
-      target instanceof Element && Boolean(target.closest(".ask-bubble, .orb-hit, .orb-sheet, .stage, .stage-slot"));
+      target instanceof Element &&
+      Boolean(target.closest(".ask-bubble, .paper-ask, .orb-hit, .orb-sheet, .pill-need-btn"));
     const over = (event: Event) => {
+      if (!(event instanceof PointerEvent)) return;
       const target = event.target;
       hovering = target instanceof Element && Boolean(target.closest(CHROME));
+      const nearBottom = event.clientY >= view.innerHeight - 80;
+      if (!hovering && !nearBottom) return;
       if (onScene(target) && !hovering) return;
       wake();
     };
     const down = (event: Event) => {
+      if (onScene(event.target)) return;
+      wake();
+    };
+    const focus = (event: Event) => {
       if (onScene(event.target)) return;
       wake();
     };
@@ -156,13 +164,13 @@ export function useChromeIdle(
     view.addEventListener("pointermove", over);
     view.addEventListener("pointerdown", down);
     view.addEventListener("keydown", wake);
-    view.addEventListener("focusin", wake);
+    view.addEventListener("focusin", focus);
     return () => {
       view.clearTimeout(timer);
       view.removeEventListener("pointermove", over);
       view.removeEventListener("pointerdown", down);
       view.removeEventListener("keydown", wake);
-      view.removeEventListener("focusin", wake);
+      view.removeEventListener("focusin", focus);
     };
   }, [enabled, playing, startHidden, ref]);
   return idle;

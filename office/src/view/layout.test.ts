@@ -15,10 +15,10 @@ describe("small-stage labels", () => {
 });
 
 describe("pop-out dock", () => {
-  it("starts hidden in pop-out and visible in the full view", () => {
+  it("starts hidden so the dock does not cover the scene", () => {
     expect(dockStartsHidden("pop", false)).toBe(true);
     expect(dockStartsHidden("full", true)).toBe(true);
-    expect(dockStartsHidden("full", false)).toBe(false);
+    expect(dockStartsHidden("full", false)).toBe(true);
     expect(dockStartsHidden("orb", false)).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { MechanicalBrain } from "./themes/MechanicalBrain";
 import { Starship } from "./themes/Starship";
 import { Steampunk } from "./themes/Steampunk";
 import { Treehouse } from "./themes/Treehouse";
+import { Papercraft } from "./themes/Papercraft";
 import { WallStreet } from "./themes/WallStreet";
 import type { SceneProps } from "./present";
 
@@ -45,6 +46,11 @@ export const THEMES = [
     name: "Inside a Mechanical Brain",
     blurb: "Gears, pistons, and the task moving as a signal.",
   },
+  {
+    id: "papercraft",
+    name: "Papercraft",
+    blurb: "A cut-paper workshop. Clouds, a desk, and bots at their tasks.",
+  },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
@@ -60,6 +66,7 @@ const SCENES: Record<ThemeId, ComponentType<SceneProps>> = {
   starship: Starship,
   treehouse: Treehouse,
   brain: MechanicalBrain,
+  papercraft: Papercraft,
 };
 
 export function sceneFor(theme: ThemeId): ComponentType<SceneProps> {
