@@ -1,5 +1,5 @@
-import type { Activity } from "../../feed/types";
-import { Agent, MiniScreen } from "../parts";
+import { Agent, MiniScreen, botLook } from "../parts";
+import type { SceneProps } from "../present";
 
 const LEAVES = [
   [80, 40, 70, 36, -8],
@@ -11,8 +11,9 @@ const LEAVES = [
   [900, 150, 60, 28, -10],
 ];
 
-export function Treehouse({ activity }: { activity: Activity }) {
+export function Treehouse({ activity, appearance }: SceneProps) {
   const sleep = activity === "sleeping";
+  const look = botLook(appearance, { suit: "#2f6b45", ink: "#1d2a18" });
   return (
     <g>
       <rect width="1000" height="640" fill="#143024" />
@@ -59,7 +60,7 @@ export function Treehouse({ activity }: { activity: Activity }) {
         />
       ))}
       {sleep && <path d="M300 500 Q420 460 540 510" fill="none" stroke="#d7c4a2" strokeWidth="6" />}
-      <Agent x={430} y={sleep ? 455 : 400} scale={1.35} activity={activity} suit="#2f6b45" ink="#1d2a18" />
+      <Agent x={430} y={sleep ? 455 : 400} scale={1.35} activity={activity} {...look} />
     </g>
   );
 }

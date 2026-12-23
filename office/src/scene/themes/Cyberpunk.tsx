@@ -1,5 +1,5 @@
-import type { Activity } from "../../feed/types";
-import { Agent, MiniScreen } from "../parts";
+import { Agent, MiniScreen, botLook } from "../parts";
+import type { SceneProps } from "../present";
 
 const TOWERS: Array<[number, number, number, number]> = [
   [20, 150, 70, 250],
@@ -11,8 +11,9 @@ const TOWERS: Array<[number, number, number, number]> = [
   [870, 130, 100, 270],
 ];
 
-export function Cyberpunk({ activity }: { activity: Activity }) {
+export function Cyberpunk({ activity, appearance }: SceneProps) {
   const awake = activity !== "sleeping";
+  const look = botLook(appearance, { suit: "#241038", skin: "#d7fff6", ink: "#14081c", headgear: "visor" });
   return (
     <g>
       <rect width="1000" height="640" fill="#070014" />
@@ -42,7 +43,7 @@ export function Cyberpunk({ activity }: { activity: Activity }) {
       <polygon points="40,470 960,470 1000,640 0,640" fill="#160018" />
       <ellipse className="hologram" cx="500" cy="300" rx="120" ry="36" fill="none" stroke="#ff2bd6" strokeWidth="2" opacity="0.7" />
       <ellipse className="hologram" cx="500" cy="300" rx="78" ry="22" fill="none" stroke="#3dfff2" strokeWidth="1.5" />
-      <Agent x={470} y={378} scale={1.2} activity={activity} suit="#241038" skin="#d7fff6" ink="#14081c" headgear="visor" />
+      <Agent x={470} y={378} scale={1.2} activity={activity} {...look} />
       <MiniScreen x={250} y={430} w={180} h={100} activity={activity} frame="#2a0638" up="#3dfff2" down="#ff2bd6" paper="#070014" />
       <MiniScreen x={560} y={442} w={150} h={88} activity={activity} frame="#2a0638" up="#3dfff2" down="#ff2bd6" paper="#070014" />
       <line x1="180" y1="530" x2="180" y2="450" stroke="#3dfff2" strokeWidth="3" opacity={awake ? 0.8 : 0.25} />

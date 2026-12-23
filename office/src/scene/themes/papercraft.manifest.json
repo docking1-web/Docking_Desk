@@ -1,0 +1,794 @@
+{
+  "version": 1,
+  "generatedFor": "bot-scenes papercraft painted pass",
+  "stage": {
+    "width": 1600,
+    "height": 900,
+    "note": "all stage px refer to a 1600x900 logical stage"
+  },
+  "conventions": {
+    "handedness": "left/right = screen-left/screen-right (armL is on the viewer's left)",
+    "rotation": "positive angle = clockwise on screen, rotate around the part pivot; neutral = arms/legs hanging straight down",
+    "drawOrderWithinBot": "legs(z1) -> body(z2) -> arms(z3) -> head(z4)",
+    "outlines": "draw ALL *-outline.webp parts first (cream sticker edge, same pivots), then the coloured parts on top; skip outlines for parts that should sit inside the silhouette (e.g. coral arms resting on the desk)"
+  },
+  "backgroundLayerOrderBackToFront": [
+    "bg-1-wall-sky-hills.webp",
+    "bg-2-clouds.webp",
+    "bg-3-shelf-lamp-board-plant.webp",
+    "bg-4-desk-rug.webp",
+    "bg-5-foreground-hills-frame.webp"
+  ],
+  "suggestedStack": [
+    "bg-1",
+    "bg-2",
+    "bg-3",
+    "coral legs/body/head (+outlines)",
+    "bg-4",
+    "coral arms",
+    "blue bot + envelope",
+    "sage bot",
+    "bg-5"
+  ],
+  "backgroundLayers": [
+    {
+      "order": 1,
+      "file": "bg-1-wall-sky-hills.webp",
+      "role": "back wall, sky, back hills (opaque)",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 165058,
+      "stageScale": 1.2,
+      "opaque": true,
+      "parallaxDepth": 0.15,
+      "maxShiftStagePx": 2.1
+    },
+    {
+      "order": 2,
+      "file": "bg-2-clouds.webp",
+      "role": "cut-paper clouds",
+      "width": 1280,
+      "height": 720,
+      "bytes": 22724,
+      "stageScale": 0.8,
+      "opaque": false,
+      "parallaxDepth": 0.3,
+      "maxShiftStagePx": 4.2
+    },
+    {
+      "order": 3,
+      "file": "bg-3-shelf-lamp-board-plant.webp",
+      "role": "bookshelf alcove, plant, task board on easel, pendant lamp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 136712,
+      "stageScale": 1.2,
+      "opaque": false,
+      "parallaxDepth": 0.5,
+      "maxShiftStagePx": 7.0
+    },
+    {
+      "order": 4,
+      "file": "bg-4-desk-rug.webp",
+      "role": "floor, rug, desk, keyboard, desk lamp, pencil cup, plain boxes",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 57604,
+      "stageScale": 1.2,
+      "opaque": false,
+      "parallaxDepth": 0.75,
+      "maxShiftStagePx": 10.5
+    },
+    {
+      "order": 5,
+      "file": "bg-5-foreground-hills-frame.webp",
+      "role": "cream shadow-box frame + foreground lavender/sage hills",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 53412,
+      "stageScale": 1.2,
+      "opaque": false,
+      "parallaxDepth": 1.0,
+      "maxShiftStagePx": 14.0
+    }
+  ],
+  "bots": {
+    "coral": {
+      "parts": {
+        "head": {
+          "file": "bot-coral-head.webp",
+          "outlineFile": "bot-coral-head-outline.webp",
+          "width": 276,
+          "height": 276,
+          "bytes": 12420,
+          "outlineBytes": 3008,
+          "pivot": [
+            138.0,
+            248
+          ],
+          "anchorFromBodyOrigin": [
+            0,
+            6
+          ],
+          "z": 4,
+          "faceScreenRect": {
+            "x": 66,
+            "y": 129,
+            "w": 144,
+            "h": 95
+          }
+        },
+        "body": {
+          "file": "bot-coral-body.webp",
+          "outlineFile": "bot-coral-body-outline.webp",
+          "width": 204,
+          "height": 201,
+          "bytes": 7582,
+          "outlineBytes": 1724,
+          "pivot": [
+            102.0,
+            14
+          ],
+          "anchorFromBodyOrigin": [
+            0,
+            0
+          ],
+          "z": 2
+        },
+        "armL": {
+          "file": "bot-coral-armL.webp",
+          "outlineFile": "bot-coral-armL-outline.webp",
+          "width": 91,
+          "height": 190,
+          "bytes": 3812,
+          "outlineBytes": 1466,
+          "pivot": [
+            45.5,
+            55.0
+          ],
+          "anchorFromBodyOrigin": [
+            -41.9,
+            29.4
+          ],
+          "z": 3
+        },
+        "armR": {
+          "file": "bot-coral-armR.webp",
+          "outlineFile": "bot-coral-armR-outline.webp",
+          "width": 92,
+          "height": 189,
+          "bytes": 4012,
+          "outlineBytes": 1458,
+          "pivot": [
+            46.0,
+            55.4
+          ],
+          "anchorFromBodyOrigin": [
+            39.6,
+            29.4
+          ],
+          "z": 3
+        },
+        "legL": {
+          "file": "bot-coral-legL.webp",
+          "outlineFile": "bot-coral-legL-outline.webp",
+          "width": 108,
+          "height": 167,
+          "bytes": 3362,
+          "outlineBytes": 1082,
+          "pivot": [
+            54.0,
+            46.4
+          ],
+          "anchorFromBodyOrigin": [
+            -40.8,
+            138.4
+          ],
+          "z": 1
+        },
+        "legR": {
+          "file": "bot-coral-legR.webp",
+          "outlineFile": "bot-coral-legR-outline.webp",
+          "width": 107,
+          "height": 166,
+          "bytes": 3418,
+          "outlineBytes": 1078,
+          "pivot": [
+            53.5,
+            46.1
+          ],
+          "anchorFromBodyOrigin": [
+            40.8,
+            138.4
+          ],
+          "z": 1
+        }
+      },
+      "suggestedStageScale": 0.7246,
+      "suggestedHeadWidthStagePx": 200,
+      "bodyOrigin": "top-centre of body shape (body pivot); all anchors are in source-pixel units relative to it, multiply by stageScale",
+      "feetBottomBelowOriginPx": 245.0,
+      "suggestedPlacement": {
+        "centreX": 440,
+        "feetY": 720
+      },
+      "orbCrop": {
+        "note": "head + shoulders for the 120x120 orb, rect relative to body origin in source px",
+        "x": -126.5,
+        "y": -242,
+        "w": 253.0,
+        "h": 302.3
+      },
+      "faceGuide": {
+        "note": "screen is painted BLANK; draw eyes/mouth in code in warm cream #F4E2C6",
+        "eyesCentreY": 0.42,
+        "eyesOffsetX": 0.2,
+        "eyeRadiusH": 0.095,
+        "mouthCentreY": 0.7,
+        "mouthWidth": 0.17,
+        "fractionsOf": "faceScreenRect (w for x, h for y)"
+      }
+    },
+    "blue": {
+      "parts": {
+        "head": {
+          "file": "bot-blue-head.webp",
+          "outlineFile": "bot-blue-head-outline.webp",
+          "width": 354,
+          "height": 354,
+          "bytes": 16678,
+          "outlineBytes": 3672,
+          "pivot": [
+            177.0,
+            326
+          ],
+          "anchorFromBodyOrigin": [
+            0,
+            6
+          ],
+          "z": 4,
+          "faceScreenRect": {
+            "x": 82,
+            "y": 163,
+            "w": 189,
+            "h": 127
+          }
+        },
+        "body": {
+          "file": "bot-blue-body.webp",
+          "outlineFile": "bot-blue-body-outline.webp",
+          "width": 272,
+          "height": 268,
+          "bytes": 10578,
+          "outlineBytes": 2316,
+          "pivot": [
+            136.0,
+            14
+          ],
+          "anchorFromBodyOrigin": [
+            0,
+            0
+          ],
+          "z": 2
+        },
+        "armL": {
+          "file": "bot-blue-armL.webp",
+          "outlineFile": "bot-blue-armL-outline.webp",
+          "width": 115,
+          "height": 257,
+          "bytes": 5510,
+          "outlineBytes": 1862,
+          "pivot": [
+            57.5,
+            65.8
+          ],
+          "anchorFromBodyOrigin": [
+            -60.2,
+            40.8
+          ],
+          "z": 3
+        },
+        "armR": {
+          "file": "bot-blue-armR.webp",
+          "outlineFile": "bot-blue-armR-outline.webp",
+          "width": 116,
+          "height": 258,
+          "bytes": 5688,
+          "outlineBytes": 1814,
+          "pivot": [
+            58.0,
+            66.2
+          ],
+          "anchorFromBodyOrigin": [
+            56.9,
+            40.8
+          ],
+          "z": 3
+        },
+        "legL": {
+          "file": "bot-blue-legL.webp",
+          "outlineFile": "bot-blue-legL-outline.webp",
+          "width": 135,
+          "height": 220,
+          "bytes": 5090,
+          "outlineBytes": 1408,
+          "pivot": [
+            67.5,
+            54.5
+          ],
+          "anchorFromBodyOrigin": [
+            -54.4,
+            192.0
+          ],
+          "z": 1
+        },
+        "legR": {
+          "file": "bot-blue-legR.webp",
+          "outlineFile": "bot-blue-legR-outline.webp",
+          "width": 134,
+          "height": 219,
+          "bytes": 5148,
+          "outlineBytes": 1338,
+          "pivot": [
+            67.0,
+            54.2
+          ],
+          "anchorFromBodyOrigin": [
+            54.4,
+            192.0
+          ],
+          "z": 1
+        }
+      },
+      "suggestedStageScale": 0.6073,
+      "suggestedHeadWidthStagePx": 215,
+      "bodyOrigin": "top-centre of body shape (body pivot); all anchors are in source-pixel units relative to it, multiply by stageScale",
+      "feetBottomBelowOriginPx": 343.5,
+      "suggestedPlacement": {
+        "centreX": 840,
+        "feetY": 740
+      },
+      "orbCrop": {
+        "note": "head + shoulders for the 120x120 orb, rect relative to body origin in source px",
+        "x": -168.6,
+        "y": -320,
+        "w": 337.3,
+        "h": 400.4
+      },
+      "faceGuide": {
+        "note": "screen is painted BLANK; draw eyes/mouth in code in warm cream #F4E2C6",
+        "eyesCentreY": 0.42,
+        "eyesOffsetX": 0.2,
+        "eyeRadiusH": 0.095,
+        "mouthCentreY": 0.7,
+        "mouthWidth": 0.17,
+        "fractionsOf": "faceScreenRect (w for x, h for y)"
+      }
+    },
+    "sage": {
+      "parts": {
+        "head": {
+          "file": "bot-sage-head.webp",
+          "outlineFile": "bot-sage-head-outline.webp",
+          "width": 354,
+          "height": 356,
+          "bytes": 11354,
+          "outlineBytes": 3686,
+          "pivot": [
+            177.0,
+            328
+          ],
+          "anchorFromBodyOrigin": [
+            0,
+            6
+          ],
+          "z": 4,
+          "faceScreenRect": {
+            "x": 82,
+            "y": 164,
+            "w": 189,
+            "h": 127
+          }
+        },
+        "body": {
+          "file": "bot-sage-body.webp",
+          "outlineFile": "bot-sage-body-outline.webp",
+          "width": 272,
+          "height": 271,
+          "bytes": 7804,
+          "outlineBytes": 2258,
+          "pivot": [
+            136.0,
+            14
+          ],
+          "anchorFromBodyOrigin": [
+            0,
+            0
+          ],
+          "z": 2
+        },
+        "armL": {
+          "file": "bot-sage-armL.webp",
+          "outlineFile": "bot-sage-armL-outline.webp",
+          "width": 116,
+          "height": 259,
+          "bytes": 5314,
+          "outlineBytes": 1818,
+          "pivot": [
+            58.0,
+            66.2
+          ],
+          "anchorFromBodyOrigin": [
+            -59.9,
+            41.3
+          ],
+          "z": 3
+        },
+        "armR": {
+          "file": "bot-sage-armR.webp",
+          "outlineFile": "bot-sage-armR-outline.webp",
+          "width": 116,
+          "height": 259,
+          "bytes": 5686,
+          "outlineBytes": 1878,
+          "pivot": [
+            58.0,
+            66.2
+          ],
+          "anchorFromBodyOrigin": [
+            56.9,
+            41.3
+          ],
+          "z": 3
+        },
+        "legL": {
+          "file": "bot-sage-legL.webp",
+          "outlineFile": "bot-sage-legL-outline.webp",
+          "width": 136,
+          "height": 221,
+          "bytes": 5340,
+          "outlineBytes": 1442,
+          "pivot": [
+            68.0,
+            54.8
+          ],
+          "anchorFromBodyOrigin": [
+            -54.4,
+            194.4
+          ],
+          "z": 1
+        },
+        "legR": {
+          "file": "bot-sage-legR.webp",
+          "outlineFile": "bot-sage-legR-outline.webp",
+          "width": 135,
+          "height": 220,
+          "bytes": 5544,
+          "outlineBytes": 1504,
+          "pivot": [
+            67.5,
+            54.5
+          ],
+          "anchorFromBodyOrigin": [
+            54.4,
+            194.4
+          ],
+          "z": 1
+        }
+      },
+      "suggestedStageScale": 0.5508,
+      "suggestedHeadWidthStagePx": 195,
+      "bodyOrigin": "top-centre of body shape (body pivot); all anchors are in source-pixel units relative to it, multiply by stageScale",
+      "feetBottomBelowOriginPx": 346.6,
+      "suggestedPlacement": {
+        "centreX": 1250,
+        "feetY": 745
+      },
+      "orbCrop": {
+        "note": "head + shoulders for the 120x120 orb, rect relative to body origin in source px",
+        "x": -168.6,
+        "y": -322,
+        "w": 337.3,
+        "h": 403.3
+      },
+      "faceGuide": {
+        "note": "screen is painted BLANK; draw eyes/mouth in code in warm cream #F4E2C6",
+        "eyesCentreY": 0.42,
+        "eyesOffsetX": 0.2,
+        "eyeRadiusH": 0.095,
+        "mouthCentreY": 0.7,
+        "mouthWidth": 0.17,
+        "fractionsOf": "faceScreenRect (w for x, h for y)"
+      }
+    }
+  },
+  "props": {
+    "envelope": {
+      "file": "prop-envelope.webp",
+      "width": 264,
+      "height": 198,
+      "bytes": 7388,
+      "pivot": [
+        132.0,
+        99.0
+      ],
+      "suggestedStageScale": 0.62,
+      "suggestedStagePos": [
+        850,
+        590
+      ],
+      "suggestedAngle": -6
+    }
+  },
+  "parallaxAdvice": "offset_px = depth * maxShift; layers 1-5 bleed about 72px behind the frame so up to ~14px of shift never shows an edge; clouds may also drift slowly horizontally",
+  "neutralPoseUsedInPreview": {
+    "coralArms": [
+      30,
+      -30
+    ],
+    "blueArms": [
+      -22,
+      22
+    ],
+    "sageArms": [
+      8,
+      -8
+    ],
+    "envelopeAngle": -6
+  },
+  "totalWebpBytes": 602050,
+  "files": [
+    {
+      "file": "bg-1-wall-sky-hills.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 165058
+    },
+    {
+      "file": "bg-2-clouds.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 22724
+    },
+    {
+      "file": "bg-3-shelf-lamp-board-plant.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 136712
+    },
+    {
+      "file": "bg-4-desk-rug.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 57604
+    },
+    {
+      "file": "bg-5-foreground-hills-frame.webp",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 53412
+    },
+    {
+      "file": "bot-blue-armL-outline.webp",
+      "width": 115,
+      "height": 257,
+      "bytes": 1862
+    },
+    {
+      "file": "bot-blue-armL.webp",
+      "width": 115,
+      "height": 257,
+      "bytes": 5510
+    },
+    {
+      "file": "bot-blue-armR-outline.webp",
+      "width": 116,
+      "height": 258,
+      "bytes": 1814
+    },
+    {
+      "file": "bot-blue-armR.webp",
+      "width": 116,
+      "height": 258,
+      "bytes": 5688
+    },
+    {
+      "file": "bot-blue-body-outline.webp",
+      "width": 272,
+      "height": 268,
+      "bytes": 2316
+    },
+    {
+      "file": "bot-blue-body.webp",
+      "width": 272,
+      "height": 268,
+      "bytes": 10578
+    },
+    {
+      "file": "bot-blue-head-outline.webp",
+      "width": 354,
+      "height": 354,
+      "bytes": 3672
+    },
+    {
+      "file": "bot-blue-head.webp",
+      "width": 354,
+      "height": 354,
+      "bytes": 16678
+    },
+    {
+      "file": "bot-blue-legL-outline.webp",
+      "width": 135,
+      "height": 220,
+      "bytes": 1408
+    },
+    {
+      "file": "bot-blue-legL.webp",
+      "width": 135,
+      "height": 220,
+      "bytes": 5090
+    },
+    {
+      "file": "bot-blue-legR-outline.webp",
+      "width": 134,
+      "height": 219,
+      "bytes": 1338
+    },
+    {
+      "file": "bot-blue-legR.webp",
+      "width": 134,
+      "height": 219,
+      "bytes": 5148
+    },
+    {
+      "file": "bot-coral-armL-outline.webp",
+      "width": 91,
+      "height": 190,
+      "bytes": 1466
+    },
+    {
+      "file": "bot-coral-armL.webp",
+      "width": 91,
+      "height": 190,
+      "bytes": 3812
+    },
+    {
+      "file": "bot-coral-armR-outline.webp",
+      "width": 92,
+      "height": 189,
+      "bytes": 1458
+    },
+    {
+      "file": "bot-coral-armR.webp",
+      "width": 92,
+      "height": 189,
+      "bytes": 4012
+    },
+    {
+      "file": "bot-coral-body-outline.webp",
+      "width": 204,
+      "height": 201,
+      "bytes": 1724
+    },
+    {
+      "file": "bot-coral-body.webp",
+      "width": 204,
+      "height": 201,
+      "bytes": 7582
+    },
+    {
+      "file": "bot-coral-head-outline.webp",
+      "width": 276,
+      "height": 276,
+      "bytes": 3008
+    },
+    {
+      "file": "bot-coral-head.webp",
+      "width": 276,
+      "height": 276,
+      "bytes": 12420
+    },
+    {
+      "file": "bot-coral-legL-outline.webp",
+      "width": 108,
+      "height": 167,
+      "bytes": 1082
+    },
+    {
+      "file": "bot-coral-legL.webp",
+      "width": 108,
+      "height": 167,
+      "bytes": 3362
+    },
+    {
+      "file": "bot-coral-legR-outline.webp",
+      "width": 107,
+      "height": 166,
+      "bytes": 1078
+    },
+    {
+      "file": "bot-coral-legR.webp",
+      "width": 107,
+      "height": 166,
+      "bytes": 3418
+    },
+    {
+      "file": "bot-sage-armL-outline.webp",
+      "width": 116,
+      "height": 259,
+      "bytes": 1818
+    },
+    {
+      "file": "bot-sage-armL.webp",
+      "width": 116,
+      "height": 259,
+      "bytes": 5314
+    },
+    {
+      "file": "bot-sage-armR-outline.webp",
+      "width": 116,
+      "height": 259,
+      "bytes": 1878
+    },
+    {
+      "file": "bot-sage-armR.webp",
+      "width": 116,
+      "height": 259,
+      "bytes": 5686
+    },
+    {
+      "file": "bot-sage-body-outline.webp",
+      "width": 272,
+      "height": 271,
+      "bytes": 2258
+    },
+    {
+      "file": "bot-sage-body.webp",
+      "width": 272,
+      "height": 271,
+      "bytes": 7804
+    },
+    {
+      "file": "bot-sage-head-outline.webp",
+      "width": 354,
+      "height": 356,
+      "bytes": 3686
+    },
+    {
+      "file": "bot-sage-head.webp",
+      "width": 354,
+      "height": 356,
+      "bytes": 11354
+    },
+    {
+      "file": "bot-sage-legL-outline.webp",
+      "width": 136,
+      "height": 221,
+      "bytes": 1442
+    },
+    {
+      "file": "bot-sage-legL.webp",
+      "width": 136,
+      "height": 221,
+      "bytes": 5340
+    },
+    {
+      "file": "bot-sage-legR-outline.webp",
+      "width": 135,
+      "height": 220,
+      "bytes": 1504
+    },
+    {
+      "file": "bot-sage-legR.webp",
+      "width": 135,
+      "height": 220,
+      "bytes": 5544
+    },
+    {
+      "file": "prop-envelope.webp",
+      "width": 264,
+      "height": 198,
+      "bytes": 7388
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import type { HumanAsk } from "../engine/types";
 import type { DeskEvent } from "../feed/types";
 import { ACTIVITY_LABEL } from "../feed/types";
 import { formatEt } from "../feed/time";
@@ -14,11 +15,15 @@ const RULES = [
 export function SidePanel({
   event,
   events,
+  ask,
   onSeek,
+  onAnswer,
 }: {
   event: DeskEvent;
   events: DeskEvent[];
+  ask?: HumanAsk;
   onSeek: (minute: number) => void;
+  onAnswer: (choiceId: string, label: string) => void;
 }) {
   return (
     <aside className="side">
@@ -58,6 +63,18 @@ export function SidePanel({
             heads-up, not this card.
           </p>
         </figure>
+      )}
+      {ask?.choices && ask.choices.length > 0 && (
+        <div className="choices" role="group" aria-label={ask.question}>
+          <p className="choices-q">{ask.question}</p>
+          <div className="choices-row">
+            {ask.choices.map((choice) => (
+              <button key={choice.id} type="button" className="ghost" onClick={() => onAnswer(choice.id, choice.label)}>
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       <ol className="agenda">
         {events.map((item) => (
