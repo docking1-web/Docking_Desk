@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { adaptBotStatus, fallbackReason, parseBotStatus, type SeenBot } from "../adapters/botStatusV1";
 import { adaptDeskDay } from "../adapters/legacyFeedV1";
 import { createEngine, type Engine, type EngineSnapshot } from "../engine/engine";
+import { clearAnswers } from "../feed/answers";
 import { loadFeed } from "../feed/loadFeed";
+import { createMockClock, readMockBotStatus } from "../feed/mockBotStatus";
+import { httpStatusSource, jsonStatusSource, startStatusPoll, type StatusSource } from "../feed/statusPoll";
+import { resolveStatusRequest, writeStatusQuery, type StatusKind } from "../feed/statusSource";
 import { DAY_END, DAY_START } from "../feed/time";
 import type { DeskDay } from "../feed/types";
 import { readView } from "./hash";
+
+export interface FeedStatus {
+  kind: StatusKind;
+  label: string;
+  live: boolean;
+  fallback: boolean;
+  updatedAt: string | null;
+}
 
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -24,7 +37,24 @@ export function useEngineSnapshot(engine: Engine): EngineSnapshot {
   return snap;
 }
 
-export function useDeskEngine(): { engine: Engine; snap: EngineSnapshot; day: DeskDay | null; error: string | null } {
+function sampleLabel(fallback: boolean, reason?: string): string {
+  if (!fallback) return "Sample day";
+  return reason ? `Sample day · fallback (${reason})` : "Sample day · fallback";
+}
+
+function liveLabel(kind: StatusKind, updatedAt: string | null): string {
+  const source = kind === "mock" ? "Live mock" : "Live feed";
+  return updatedAt ? `${source} · updated` : source;
+}
+
+export function useDeskEngine(): {
+  engine: Engine;
+  snap: EngineSnapshot;
+  day: DeskDay | null;
+  error: string | null;
+  feed: FeedStatus;
+  setFeedKind: (kind: StatusKind) => void;
+} {
   const engineRef = useRef<Engine | null>(null);
   if (!engineRef.current) {
     const view = readView();
@@ -40,26 +70,128 @@ export function useDeskEngine(): { engine: Engine; snap: EngineSnapshot; day: De
   const snap = useEngineSnapshot(engine);
   const [day, setDay] = useState<DeskDay | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const initial = resolveStatusRequest(window.location.search, import.meta.env.VITE_STATUS_URL, import.meta.env.BASE_URL);
+  const [kind, setKind] = useState<StatusKind>(initial.kind);
+  const [url] = useState(initial.url);
+  const [feed, setFeed] = useState<FeedStatus>({
+    kind: initial.kind,
+    label: initial.kind === "sample" ? "Sample day" : initial.kind === "mock" ? "Live mock" : "Live feed",
+    live: initial.kind !== "sample",
+    fallback: false,
+    updatedAt: null,
+  });
 
   useEffect(() => engine.start(), [engine]);
 
+  const loadSample = useCallback(
+    async (fallback: boolean, reason?: string) => {
+      const loaded = await loadFeed();
+      engine.load(adaptDeskDay(loaded), { replayDate: loaded.date, timeZone: loaded.timezone });
+      setDay(loaded);
+      setError(null);
+      setFeed({
+        kind: fallback ? kind : "sample",
+        label: sampleLabel(fallback, reason),
+        live: false,
+        fallback,
+        updatedAt: null,
+      });
+    },
+    [engine, kind],
+  );
+
   useEffect(() => {
     let cancel = false;
-    loadFeed()
-      .then((loaded) => {
-        if (cancel) return;
-        engine.load(adaptDeskDay(loaded), { replayDate: loaded.date, timeZone: loaded.timezone });
-        setDay(loaded);
-      })
-      .catch((reason: unknown) => {
+    const seen = new Map<string, SeenBot>();
+    let primed = false;
+
+    const applyDoc = (raw: unknown) => {
+      const parsed = parseBotStatus(raw);
+      if (!parsed.ok) throw new Error(parsed.error);
+      engine.followLive();
+      const events = adaptBotStatus(parsed.doc, {
+        timeZone: "America/New_York",
+        seen,
+        seqStart: 0,
+        minute: engine.getSnapshot().minute,
+      });
+      if (!primed) {
+        engine.load(events, { timeZone: "America/New_York" });
+        engine.followLive();
+        primed = true;
+      } else {
+        for (const event of events) engine.push(event);
+      }
+      setDay(null);
+      setError(null);
+      setFeed({
+        kind,
+        label: liveLabel(kind, parsed.doc.updated),
+        live: true,
+        fallback: false,
+        updatedAt: parsed.doc.updated,
+      });
+    };
+
+    const runSample = () => {
+      loadSample(false).catch((reason: unknown) => {
         if (!cancel) setError(reason instanceof Error ? reason.message : "Could not read the feed");
       });
+    };
+
+    if (kind === "sample") {
+      runSample();
+      return () => {
+        cancel = true;
+      };
+    }
+
+    const fallback = (reason: unknown) => {
+      if (cancel) return;
+      const online = typeof navigator === "undefined" ? true : navigator.onLine;
+      void loadSample(true, fallbackReason(reason, online)).catch((loadError: unknown) => {
+        if (!cancel) setError(loadError instanceof Error ? loadError.message : "Could not read the feed");
+      });
+    };
+
+    let source: StatusSource;
+    if (kind === "mock") {
+      clearAnswers();
+      const clock = createMockClock();
+      source = jsonStatusSource("mock", () => readMockBotStatus(clock));
+    } else if (url) {
+      source = httpStatusSource("live", url);
+    } else {
+      runSample();
+      return () => {
+        cancel = true;
+      };
+    }
+
+    const stop = startStatusPoll(source, {
+      onDoc: (doc) => {
+        if (cancel) return;
+        try {
+          applyDoc(doc);
+        } catch (reason) {
+          fallback(reason);
+        }
+      },
+      onError: fallback,
+    });
+
     return () => {
       cancel = true;
+      stop();
     };
-  }, [engine]);
+  }, [engine, kind, loadSample, url]);
 
-  return { engine, snap, day, error };
+  const setFeedKind = useCallback((next: StatusKind) => {
+    writeStatusQuery(next, next === "url" ? url : undefined);
+    setKind(next);
+  }, [url]);
+
+  return { engine, snap, day, error, feed, setFeedKind };
 }
 
 export function useFullscreen(ref: RefObject<HTMLElement | null>) {
@@ -137,7 +269,7 @@ export function useChromeIdle(
     };
     const onScene = (target: EventTarget | null) =>
       target instanceof Element &&
-      Boolean(target.closest(".ask-bubble, .paper-ask, .orb-hit, .orb-sheet, .pill-need-btn"));
+      Boolean(target.closest(".ask-bubble, .paper-ask, .orb-hit, .orb-sheet, .pill-need-btn, .glance, .strip"));
     const over = (event: Event) => {
       if (!(event instanceof PointerEvent)) return;
       const target = event.target;
@@ -163,13 +295,17 @@ export function useChromeIdle(
     }
     view.addEventListener("pointermove", over);
     view.addEventListener("pointerdown", down);
-    view.addEventListener("keydown", wake);
+    const onKey = (event: Event) => {
+      if (onScene(event.target) || onScene(doc.activeElement)) return;
+      wake();
+    };
+    view.addEventListener("keydown", onKey);
     view.addEventListener("focusin", focus);
     return () => {
       view.clearTimeout(timer);
       view.removeEventListener("pointermove", over);
       view.removeEventListener("pointerdown", down);
-      view.removeEventListener("keydown", wake);
+      view.removeEventListener("keydown", onKey);
       view.removeEventListener("focusin", focus);
     };
   }, [enabled, playing, startHidden, ref]);

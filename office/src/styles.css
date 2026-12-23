@@ -815,12 +815,30 @@ h2 {
   box-shadow: none;
   background: var(--bg);
 }
-.app.view-pop:not(.popout) .stage-slot,
-.app.view-pop:not(.popout) .stage {
+.app.view-pop:not(.popout) .stage-slot {
   width: min(360px, 100%);
-  height: min(203px, 100%);
+  height: min(159px, 100%);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app.view-pop:not(.popout) .stage {
+  width: min(360px, 100%, calc(min(159px, 100%) * 16 / 9));
+  height: min(159px, 100%, calc(min(360px, 100%) * 9 / 16));
   flex: none;
   border-radius: 18px;
+}
+.app.view-pop:not(.popout) .stage-well,
+.app.popout .stage-well {
+  top: 44px;
+  bottom: 0;
+  overflow: hidden;
+}
+.app.popout .stage-slot,
+.app.popout .stage {
+  width: 100%;
+  height: 100%;
 }
 .app.view-orb .stage-slot,
 .app.view-orb .stage {
@@ -934,7 +952,7 @@ h2 {
   border-radius: 0;
 }
 .app.view-full .stage-well {
-  top: 44px;
+  top: 88px;
   bottom: var(--dock-h, 220px);
 }
 .app.view-full.chrome-idle .stage-well { bottom: 0; }
@@ -949,8 +967,29 @@ h2 {
   min-height: 44px;
   padding: 0 4px 0 8px;
   border-radius: 0;
+  gap: 4px;
 }
 .app.view-orb .strip { display: none; }
+.app.view-pop .glance,
+.app.popout .glance {
+  display: none;
+}
+.app.view-pop .stage-well,
+.app.popout .stage-well {
+  top: 44px;
+}
+.app.view-pop .pill-meta,
+.app.popout .pill-meta {
+  display: none;
+}
+.app.view-pop .strip-feed button,
+.app.popout .strip-feed button,
+.app.view-pop .motion-toggle,
+.app.popout .motion-toggle {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 8px;
+}
 .pill {
   display: inline-flex;
   align-items: center;
@@ -1009,6 +1048,25 @@ h2 {
   border: 0;
   cursor: pointer;
   font-family: Outfit, "Segoe UI", sans-serif;
+  position: relative;
+  z-index: 2;
+}
+.app.view-pop .pill,
+.app.popout .pill {
+  flex: 0 1 auto;
+  max-width: 72px;
+}
+.app.view-pop .pill.need,
+.app.popout .pill.need {
+  max-width: none;
+}
+.app.view-pop .pill-name,
+.app.popout .pill-name {
+  display: none;
+}
+.app.view-pop .pill-need,
+.app.popout .pill-need {
+  font-size: 12px;
 }
 .app.view-pop .stage-summary,
 .app.popout .stage-summary { display: none; }
@@ -1071,7 +1129,7 @@ h2 {
 .app.chrome-idle .ask-bubble { bottom: 16px; }
 .app.view-pop .ask-bubble,
 .app.popout .ask-bubble {
-  top: 62px;
+  top: 52px;
   bottom: auto;
   left: 8px;
   right: 8px;
@@ -1318,6 +1376,17 @@ h2 {
   .app.view-full .paper-ask::after { display: none; }
 }
 
+@media (max-width: 520px) {
+  .glance { flex-wrap: nowrap; }
+  .glance .feed-status { display: none; }
+  .app.view-full .stage-well { top: 88px; }
+}
+
+@media (max-width: 160px), (max-height: 160px) {
+  .app.view-orb .glance { display: none; }
+  .app.view-orb .stage-well { inset: 0; }
+}
+
 @media (max-width: 900px) {
   html, body, #root, .app {
     height: 100%;
@@ -1332,7 +1401,144 @@ h2 {
     min-height: 0;
     aspect-ratio: auto;
   }
+  .app.view-pop .stage-well,
+  .app.popout .stage-well {
+    top: 44px;
+    bottom: 0;
+    height: auto;
+  }
+  .app.view-pop .stage-slot,
+  .app.popout .stage-slot {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+  }
+  .app.view-pop:not(.popout) .stage,
+  .app.popout .stage {
+    width: min(100%, calc(100cqh * 16 / 9));
+    height: min(100%, calc(100cqw * 9 / 16));
+    max-width: 100%;
+    max-height: 100%;
+  }
 }
+
+.glance {
+  position: absolute;
+  z-index: 6;
+  top: 44px;
+  left: 0;
+  right: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background: rgba(14, 18, 32, 0.86);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f4f7fc;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+.app.view-orb .stage-well {
+  inset: 0 0 64px 0;
+}
+.app.view-orb .dock { display: none; }
+.app.view-orb .glance {
+  top: auto;
+  bottom: 8px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(360px, calc(100% - 16px));
+  max-height: 56px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  padding: 4px 8px;
+}
+.app.view-orb .feed-status { display: none; }
+.feed-switch {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.feed-switch button,
+.motion-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #f4f7fc;
+  border-radius: 999px;
+  padding: 0 12px;
+  cursor: pointer;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+.feed-switch button[aria-pressed="true"],
+.motion-toggle[aria-pressed="true"] {
+  background: #ffc56a;
+  color: #1a1204;
+  border-color: #ffc56a;
+}
+.motion-toggle { min-width: 84px; }
+.feed-status {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: #d5e2f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill.dim { opacity: 0.72; }
+.live-dock { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-bots {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.live-bots li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+.live-bots span { color: #d5e2f5; }
+
+.app.is-paused .gear,
+.app.is-paused .gear.ccw,
+.app.is-paused .piston,
+.app.is-paused .leaf,
+.app.is-paused .bird,
+.app.is-paused .firefly,
+.app.is-paused .steam,
+.app.is-paused .hologram,
+.app.is-paused .twinkle,
+.app.is-paused .tape-track,
+.app.is-paused .fx-rain,
+.app.is-paused .orb-ring,
+.app.is-paused .scene-swap,
+.app.is-paused .paper-sway,
+.app.is-paused .paper-type,
+.app.is-paused .paper-walk,
+.app.is-paused .paint-drift,
+.app.is-paused .paint-type,
+.app.is-paused .paint-bob,
+.app.is-paused .paint-step {
+  animation: none !important;
+}
+.app.is-paused.view-orb.has-ask .orb-ring { animation: none !important; }
 
 :focus-visible {
   outline: 2px solid var(--accent-2);
