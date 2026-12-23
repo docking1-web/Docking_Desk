@@ -9,21 +9,31 @@ const SPEEDS = [
 export function Scrubber({
   minute,
   playing,
+  live,
   speed,
+  fullscreen,
   events,
   onMinute,
   onToggle,
   onReplay,
   onSpeed,
+  onLive,
+  onFullscreen,
+  onPopout,
 }: {
   minute: number;
   playing: boolean;
+  live: boolean;
   speed: number;
+  fullscreen: boolean;
   events: DeskEvent[];
   onMinute: (minute: number) => void;
   onToggle: () => void;
   onReplay: () => void;
   onSpeed: (speed: number) => void;
+  onLive: () => void;
+  onFullscreen: () => void;
+  onPopout: () => void;
 }) {
   const span = DAY_END - DAY_START;
   return (
@@ -47,7 +57,16 @@ export function Scrubber({
             </button>
           ))}
         </div>
-        <p className="clock">{formatEt(minute)}</p>
+        <button type="button" className="ghost" aria-pressed={live} onClick={onLive}>
+          Live
+        </button>
+        <button type="button" className="ghost" aria-pressed={fullscreen} onClick={onFullscreen}>
+          {fullscreen ? "Exit full screen" : "Full screen"}
+        </button>
+        <button type="button" className="ghost" onClick={onPopout}>
+          Pop out
+        </button>
+        <p className="clock">{live ? `Live · ${formatEt(minute)}` : formatEt(minute)}</p>
       </div>
       <div className="track">
         <input
@@ -55,7 +74,7 @@ export function Scrubber({
           min={DAY_START}
           max={DAY_END}
           step={1}
-          value={Math.round(minute)}
+          value={Math.min(DAY_END, Math.max(DAY_START, Math.round(minute)))}
           aria-label="Time of day, Eastern"
           onChange={(event) => onMinute(Number(event.target.value))}
         />
@@ -75,7 +94,10 @@ export function Scrubber({
         <span>4 PM close</span>
         <span>9 PM</span>
       </div>
-      <p className="hint">Space plays. Arrow keys move five minutes. Keys 1 through 6 switch scenes.</p>
+      <p className="hint">
+        Space plays. Arrow keys move five minutes. Keys 1 through 6 switch scenes. F toggles full screen. Esc leaves
+        it. Live follows the clock and loops this sample day.
+      </p>
     </section>
   );
 }
