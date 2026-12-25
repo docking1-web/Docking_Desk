@@ -83,14 +83,23 @@ export function RoomCanvas({
       if (!cameraRef.current) cameraRef.current = target;
       cameraRef.current = paused ? target : lerpCamera(cameraRef.current, target, easeOut(Math.min(1, dt * 4)));
       const camera = cameraRef.current;
-      const cacheKey = `${layout.tier}:${size.w}x${size.h}:${camera.zoom.toFixed(3)}:${camera.originX.toFixed(1)}`;
-      if (!cacheRef.current || cacheRef.current.key !== cacheKey) {
+      const settled =
+        Math.abs(camera.zoom - target.zoom) < 0.012 &&
+        Math.abs(camera.originX - target.originX) < 1.2 &&
+        Math.abs(camera.originY - target.originY) < 1.2;
+      const cacheKey = `${layout.tier}:${size.w}x${size.h}:${target.zoom.toFixed(3)}:${target.originX.toFixed(1)}`;
+      if (settled && (!cacheRef.current || cacheRef.current.key !== cacheKey)) {
         const layer = makeLayer(size.w, size.h);
         const layerCtx = layer.getContext("2d");
-        if (layerCtx) paintStaticRoom(layerCtx, size.w, size.h, layout, camera);
+        if (layerCtx) paintStaticRoom(layerCtx, size.w, size.h, layout, target);
         cacheRef.current = { key: cacheKey, canvas: layer };
       }
-      paintFrame(ctx, cacheRef.current.canvas, camera, sim, paused, size.w, size.h);
+      if (settled && cacheRef.current) {
+        paintFrame(ctx, cacheRef.current.canvas, camera, sim, paused, size.w, size.h);
+      } else {
+        paintStaticRoom(ctx, size.w, size.h, layout, camera);
+        paintFrame(ctx, ctx.canvas, camera, sim, paused, size.w, size.h, false);
+      }
 
       const asks: AskAnchor[] = [];
       for (const bot of bots) {
@@ -124,6 +133,7 @@ export function RoomCanvas({
         canvas.dataset.frameP95 = p95.toFixed(2);
         canvas.dataset.tier = layout.tier;
         canvas.dataset.bots = String(bots.length);
+        canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
       }
 
       if (document.hidden) return;

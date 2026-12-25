@@ -21,7 +21,13 @@ function extraBot(index: number): BotSnapshot {
     state,
     action: waiting ? "wait" : state === "working" ? "work" : "idle",
     tag: "Studio",
-    title: waiting ? "Needs a yes or no" : state === "working" ? "Working in the studio" : "Resting",
+    title: waiting
+      ? "Needs a yes or no"
+      : state === "working"
+        ? index % 2 === 0
+          ? "Sketching layout notes"
+          : "Reviewing the docs checklist"
+        : "Resting on a cushion",
     detail: "",
     since: new Date().toISOString(),
     sinceEpoch: Date.now(),

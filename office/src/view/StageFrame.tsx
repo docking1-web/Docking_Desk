@@ -69,6 +69,8 @@ export function StageFrame({
   const [demoCount, setDemoCount] = useState<number | null>(null);
   const [demoAnswered, setDemoAnswered] = useState<Set<string>>(() => new Set());
   const [paperAsks, setPaperAsks] = useState<AskAnchor[]>([]);
+  const [askCursor, setAskCursor] = useState(0);
+  const [narrow, setNarrow] = useState(() => (typeof window === "undefined" ? false : window.innerWidth <= 520));
   const scene = presentWorld(snap.world);
   const current = day ? eventAt(day.events, snap.minute) : null;
   const feedBots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
@@ -87,7 +89,17 @@ export function StageFrame({
   const hideChrome = !reducedMotion && !details;
   const quietDock = !reducedMotion && dockStartsHidden(view, popout);
   const idle = useChromeIdle(rootRef, hideChrome, snap.playing, quietDock);
-  const paintedAsk = theme === "papercraft" && view !== "orb";
+  const paintedAsk = theme === "papercraft" && view === "full" && !popout;
+  useEffect(() => {
+    const apply = () => setNarrow(window.innerWidth <= 520);
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, []);
+  useEffect(() => {
+    if (askCursor >= paperAsks.length) setAskCursor(0);
+  }, [askCursor, paperAsks.length]);
+  const visibleAsks = narrow || paperAsks.length <= 1 ? paperAsks.slice(askCursor, askCursor + 1) : paperAsks;
   const live = Boolean(feed?.live);
   useEffect(() => {
     setDemoCount(null);
@@ -220,7 +232,7 @@ export function StageFrame({
             />
           )}
           {paintedAsk &&
-            paperAsks.map((item) => (
+            visibleAsks.map((item) => (
               <div
                 key={item.botId}
                 className="paper-ask paper-ask-scene"
@@ -239,6 +251,19 @@ export function StageFrame({
                     <span>{choice.label}</span>
                   </button>
                 ))}
+                {narrow && paperAsks.length > 1 && (
+                  <div className="ask-queue">
+                    <button type="button" onClick={() => setAskCursor((value) => (value + paperAsks.length - 1) % paperAsks.length)}>
+                      Prev
+                    </button>
+                    <span>
+                      {askCursor + 1} of {paperAsks.length}
+                    </span>
+                    <button type="button" onClick={() => setAskCursor((value) => (value + 1) % paperAsks.length)}>
+                      Next
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           {paintedAsk && paperAsks.length === 0 && choices.length > 0 && ask && (
@@ -298,7 +323,7 @@ export function StageFrame({
               <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}${bot.state === "idle" || bot.state === "offline" ? " dim" : ""}`}>
                 <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
                 <span className="pill-name">{bot.name || bot.id}</span>
-                <span className="pill-meta">{live ? bot.title : ACTIVITY_LABEL[activityFromBot(bot)]}</span>
+                <span className="pill-meta">{live || bot.id.startsWith("demo-") ? bot.title : ACTIVITY_LABEL[activityFromBot(bot)]}</span>
                 {bot.needsHuman && (bot.ask?.choices?.length ?? 0) > 0 && (
                   popAsk ? (
                     <button
@@ -316,35 +341,6 @@ export function StageFrame({
               </span>
             ))}
           </div>
-          {(popout || view === "pop") && onFeedKind && (
-            <div className="feed-switch strip-feed" role="group" aria-label="Status source">
-              <button type="button" aria-pressed={sampleDayActive(feed)} onClick={() => onFeedKind("sample")}>
-                Day
-              </button>
-              <button type="button" aria-pressed={mockFeedActive(feed)} onClick={() => onFeedKind("mock")}>
-                Mock
-              </button>
-              <button type="button" aria-pressed={bridgeFeedActive(feed)} onClick={() => onFeedKind("bridge")}>
-                Bridge
-              </button>
-            </div>
-          )}
-          {(popout || view === "pop") && demoEnabled && theme === "papercraft" && (
-            <div className="bot-switch strip-feed" role="group" aria-label="Demo bots">
-              <button
-                type="button"
-                onClick={() => setDemoCount((count) => clampDemoCount((count ?? Math.max(feedBots.length, 1)) - 1))}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                onClick={() => setDemoCount((count) => clampDemoCount((count ?? Math.max(feedBots.length, 1)) + 1))}
-              >
-                +
-              </button>
-            </div>
-          )}
           {(popout || view === "pop") && onToggleMotion && (
             <button
               type="button"

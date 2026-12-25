@@ -54,33 +54,39 @@ export function prevTier(tier: RoomTier): RoomTier | null {
 }
 
 const SMALL_STATIONS: Station[] = [
-  { id: "desk-a", kind: "desk", x: 2.2, y: 2.4, lampId: "lamp-desk", bay: "core" },
-  { id: "shelf-a", kind: "shelf", x: 1.4, y: 1.6, bay: "core" },
-  { id: "pin-a", kind: "pinboard", x: 6.2, y: 2.2, lampId: "lamp-pin", bay: "core" },
-  { id: "rest-a", kind: "rest", x: 6.4, y: 6.2, lampId: "lamp-rest", bay: "core" },
-  { id: "walk-c", kind: "walk", x: 4.2, y: 4.4, bay: "core" },
+  { id: "desk-a", kind: "desk", x: 2.4, y: 2.6, lampId: "lamp-desk", bay: "core" },
+  { id: "shelf-a", kind: "shelf", x: 1.3, y: 1.5, bay: "core" },
+  { id: "pin-a", kind: "pinboard", x: 6.4, y: 2.1, lampId: "lamp-pin", bay: "core" },
+  { id: "rest-a", kind: "rest", x: 6.5, y: 6.3, lampId: "lamp-rest", bay: "core" },
+  { id: "walk-c", kind: "walk", x: 4.4, y: 4.6, bay: "core" },
+  { id: "pad-1", kind: "walk", x: 3.2, y: 5.8, bay: "core" },
+  { id: "pad-2", kind: "walk", x: 5.6, y: 5.6, bay: "core" },
 ];
 
 const MEDIUM_STATIONS: Station[] = [
   ...SMALL_STATIONS,
-  { id: "wait-a", kind: "wait", x: 1.6, y: 6.4, bay: "wait" },
-  { id: "rest-b", kind: "rest", x: 7.2, y: 6.6, lampId: "lamp-rest", bay: "rest" },
+  { id: "wait-a", kind: "wait", x: 1.5, y: 6.6, bay: "wait" },
+  { id: "rest-b", kind: "rest", x: 7.6, y: 6.8, lampId: "lamp-rest", bay: "rest" },
+  { id: "pad-1", kind: "walk", x: 4.6, y: 5.2, bay: "core" },
 ];
 
 const LARGE_STATIONS: Station[] = [
-  { id: "desk-a", kind: "desk", x: 2.4, y: 2.6, lampId: "lamp-desk", bay: "core" },
-  { id: "shelf-a", kind: "shelf", x: 1.5, y: 1.7, bay: "core" },
-  { id: "desk-b", kind: "desk", x: 1.8, y: 4.6, lampId: "lamp-desk-b", bay: "desk-wing" },
-  { id: "shelf-b", kind: "shelf", x: 5.4, y: 1.5, bay: "archive" },
-  { id: "shelf-c", kind: "shelf", x: 6.6, y: 1.8, bay: "archive" },
-  { id: "pin-a", kind: "pinboard", x: 9.4, y: 2.4, lampId: "lamp-pin", bay: "plan-wing" },
-  { id: "pin-b", kind: "pinboard", x: 10.4, y: 3.2, lampId: "lamp-pin", bay: "plan-wing" },
-  { id: "handoff", kind: "handoff", x: 6.2, y: 5.0, bay: "walkway" },
-  { id: "walk-c", kind: "walk", x: 6.0, y: 4.2, bay: "walkway" },
-  { id: "wait-a", kind: "wait", x: 1.8, y: 8.4, bay: "wait" },
-  { id: "wait-b", kind: "wait", x: 2.8, y: 8.8, bay: "wait" },
-  { id: "rest-a", kind: "rest", x: 9.6, y: 8.2, lampId: "lamp-rest", bay: "rest" },
-  { id: "rest-b", kind: "rest", x: 10.6, y: 8.6, lampId: "lamp-rest", bay: "rest" },
+  { id: "desk-a", kind: "desk", x: 2.6, y: 2.8, lampId: "lamp-desk", bay: "core" },
+  { id: "shelf-a", kind: "shelf", x: 1.3, y: 1.5, bay: "core" },
+  { id: "desk-b", kind: "desk", x: 1.9, y: 5.0, lampId: "lamp-desk-b", bay: "desk-wing" },
+  { id: "shelf-b", kind: "shelf", x: 5.2, y: 1.4, bay: "archive" },
+  { id: "shelf-c", kind: "shelf", x: 6.8, y: 1.6, bay: "archive" },
+  { id: "pin-a", kind: "pinboard", x: 9.2, y: 2.2, lampId: "lamp-pin", bay: "plan-wing" },
+  { id: "pin-b", kind: "pinboard", x: 10.6, y: 3.6, lampId: "lamp-pin", bay: "plan-wing" },
+  { id: "handoff", kind: "handoff", x: 6.2, y: 5.2, bay: "walkway" },
+  { id: "walk-c", kind: "walk", x: 6.0, y: 4.0, bay: "walkway" },
+  { id: "wait-a", kind: "wait", x: 1.6, y: 8.5, bay: "wait" },
+  { id: "wait-b", kind: "wait", x: 3.0, y: 8.9, bay: "wait" },
+  { id: "rest-a", kind: "rest", x: 9.4, y: 8.1, lampId: "lamp-rest", bay: "rest" },
+  { id: "rest-b", kind: "rest", x: 10.8, y: 8.8, lampId: "lamp-rest", bay: "rest" },
+  { id: "pad-1", kind: "walk", x: 4.2, y: 6.6, bay: "walkway" },
+  { id: "pad-2", kind: "walk", x: 7.6, y: 6.8, bay: "walkway" },
+  { id: "pad-3", kind: "walk", x: 5.4, y: 7.8, bay: "walkway" },
 ];
 
 function gridWaypoints(cols: number, rows: number): Point[] {

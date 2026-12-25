@@ -2,8 +2,13 @@
 export const PAPER = {
   wall: "#ede2d0",
   wallHi: "#f3ead9",
+  wallInner: "#e8dcc8",
+  wallEdge: "#d8cab4",
+  wallTop: "#f3ead9",
   floor: "#e2c5a3",
   floorSeam: "#d4b48e",
+  floorSide: "#c9a67e",
+
   trim: "#efe5d5",
   hillClay: "#cf9578",
   hillSage: "#9fa889",
