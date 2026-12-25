@@ -1,8 +1,10 @@
 import { memo, useEffect, useRef, useState } from "react";
+import type { BotSnapshot } from "../engine/types";
 import { ACTIVITY_LABEL } from "../feed/types";
 import { hideSvgLabels } from "../view/layout";
 import { useSceneBacking } from "../view/useBacking";
 import { OrbFace } from "./OrbFace";
+import { RoomCanvas, type AskAnchor } from "./papercraft/RoomCanvas";
 import { PapercraftOrb } from "./themes/Papercraft";
 import type { SceneView } from "./present";
 import { DESK_SKIN } from "./skin";
@@ -17,6 +19,8 @@ export const SceneStage = memo(function SceneStage({
   view,
   onOrbTap,
   caption,
+  bots = [],
+  onPaperAsks,
 }: {
   theme: ThemeId;
   scene: SceneView;
@@ -24,6 +28,8 @@ export const SceneStage = memo(function SceneStage({
   view: StageView;
   onOrbTap?: () => void;
   caption?: string;
+  bots?: BotSnapshot[];
+  onPaperAsks?: (asks: AskAnchor[]) => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(view !== "full");
@@ -43,6 +49,7 @@ export const SceneStage = memo(function SceneStage({
   const name = meta?.name ?? "Office";
   const { activity, title, needsYou, tag, levels, levelsTag, appearance } = scene;
   const tape = [title, tag, ACTIVITY_LABEL[activity], DESK_SKIN.tapeNote].filter(Boolean).join("  ·  ");
+  const paperRoom = theme === "papercraft" && view !== "orb";
   return (
     <div
       ref={stageRef}
@@ -56,6 +63,8 @@ export const SceneStage = memo(function SceneStage({
           ) : (
             <OrbFace theme={theme} needsYou={needsYou} />
           )
+        ) : paperRoom ? (
+          <RoomCanvas bots={bots} paused={reduced} onAsks={onPaperAsks} />
         ) : (
           <svg
             className="scene-swap"
@@ -78,12 +87,12 @@ export const SceneStage = memo(function SceneStage({
           </svg>
         )}
         {view === "full" && theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
-        {compact && view !== "orb" && (
+        {compact && view !== "orb" && !paperRoom && (
           <p className="stage-summary">
             {[tag, levels?.line, caption || ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
           </p>
         )}
-        {view === "full" && (
+        {view === "full" && !paperRoom && (
           <div className="tape" aria-hidden="true">
             <div className="tape-track">
               <span>{tape}</span>

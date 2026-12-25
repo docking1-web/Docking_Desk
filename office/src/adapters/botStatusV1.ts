@@ -130,8 +130,8 @@ export function parseBotStatus(raw: unknown): ParseStatusResult {
   if (!updated || !Number.isFinite(Date.parse(updated))) {
     return { ok: false, error: "Status updated must be an ISO-8601 timestamp" };
   }
-  if (!Array.isArray(raw.bots) || raw.bots.length === 0) {
-    return { ok: false, error: "Status feed needs at least one bot" };
+  if (!Array.isArray(raw.bots)) {
+    return { ok: false, error: "Status feed needs a bots array" };
   }
   const bots: StatusBot[] = [];
   for (let i = 0; i < raw.bots.length; i++) {

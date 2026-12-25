@@ -2,11 +2,17 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { adaptBotStatus, fallbackReason, parseBotStatus, type SeenBot } from "../adapters/botStatusV1";
 import { adaptDeskDay } from "../adapters/legacyFeedV1";
 import { createEngine, type Engine, type EngineSnapshot } from "../engine/engine";
-import { clearAnswers } from "../feed/answers";
+import { clearAnswers, setAnswerUrl } from "../feed/answers";
 import { loadFeed } from "../feed/loadFeed";
 import { createMockClock, readMockBotStatus } from "../feed/mockBotStatus";
 import { httpStatusSource, jsonStatusSource, startStatusPoll, type StatusSource } from "../feed/statusPoll";
-import { resolveStatusRequest, writeStatusQuery, type StatusKind } from "../feed/statusSource";
+import {
+  BRIDGE_ANSWER_URL,
+  BRIDGE_STATUS_URL,
+  resolveStatusRequest,
+  writeStatusQuery,
+  type StatusKind,
+} from "../feed/statusSource";
 import { DAY_END, DAY_START } from "../feed/time";
 import type { DeskDay } from "../feed/types";
 import { readView } from "./hash";
@@ -43,7 +49,7 @@ function sampleLabel(fallback: boolean, reason?: string): string {
 }
 
 function liveLabel(kind: StatusKind, updatedAt: string | null): string {
-  const source = kind === "mock" ? "Live mock" : "Live feed";
+  const source = kind === "mock" ? "Live mock" : kind === "bridge" ? "Live bridge" : "Live feed";
   return updatedAt ? `${source} · updated` : source;
 }
 
@@ -72,14 +78,19 @@ export function useDeskEngine(): {
   const [error, setError] = useState<string | null>(null);
   const initial = resolveStatusRequest(window.location.search, import.meta.env.VITE_STATUS_URL, import.meta.env.BASE_URL);
   const [kind, setKind] = useState<StatusKind>(initial.kind);
-  const [url] = useState(initial.url);
+  const [url, setUrl] = useState(initial.url);
+  const [answerUrl, setAnswer] = useState(initial.answerUrl);
   const [feed, setFeed] = useState<FeedStatus>({
     kind: initial.kind,
-    label: initial.kind === "sample" ? "Sample day" : initial.kind === "mock" ? "Live mock" : "Live feed",
+    label: initial.kind === "sample" ? "Sample day" : initial.kind === "mock" ? "Live mock" : initial.kind === "bridge" ? "Live bridge" : "Live feed",
     live: initial.kind !== "sample",
     fallback: false,
     updatedAt: null,
   });
+
+  useEffect(() => {
+    setAnswerUrl(answerUrl ?? import.meta.env.VITE_ANSWER_URL);
+  }, [answerUrl]);
 
   useEffect(() => engine.start(), [engine]);
 
@@ -111,7 +122,7 @@ export function useDeskEngine(): {
       engine.followLive();
       const events = adaptBotStatus(parsed.doc, {
         timeZone: "America/New_York",
-        seen,
+        seen: primed ? undefined : seen,
         seqStart: 0,
         minute: engine.getSnapshot().minute,
       });
@@ -120,7 +131,8 @@ export function useDeskEngine(): {
         engine.followLive();
         primed = true;
       } else {
-        for (const event of events) engine.push(event);
+        engine.replaceFeed(events, { timeZone: "America/New_York" });
+        engine.followLive();
       }
       setDay(null);
       setError(null);
@@ -140,6 +152,7 @@ export function useDeskEngine(): {
     };
 
     if (kind === "sample") {
+      setAnswerUrl(undefined);
       runSample();
       return () => {
         cancel = true;
@@ -157,10 +170,19 @@ export function useDeskEngine(): {
     let source: StatusSource;
     if (kind === "mock") {
       clearAnswers();
+      setAnswerUrl(undefined);
       const clock = createMockClock();
       source = jsonStatusSource("mock", () => readMockBotStatus(clock));
-    } else if (url) {
-      source = httpStatusSource("live", url);
+    } else if (kind === "bridge" || url) {
+      const statusUrl = kind === "bridge" ? BRIDGE_STATUS_URL : url;
+      if (!statusUrl) {
+        runSample();
+        return () => {
+          cancel = true;
+        };
+      }
+      setAnswerUrl(answerUrl ?? (kind === "bridge" ? BRIDGE_ANSWER_URL : undefined));
+      source = httpStatusSource(kind === "bridge" ? "bridge" : "live", statusUrl);
     } else {
       runSample();
       return () => {
@@ -184,12 +206,21 @@ export function useDeskEngine(): {
       cancel = true;
       stop();
     };
-  }, [engine, kind, loadSample, url]);
+  }, [answerUrl, engine, kind, loadSample, url]);
 
   const setFeedKind = useCallback((next: StatusKind) => {
-    writeStatusQuery(next, next === "url" ? url : undefined);
+    if (next === "bridge") {
+      setUrl(BRIDGE_STATUS_URL);
+      setAnswer(BRIDGE_ANSWER_URL);
+      writeStatusQuery("bridge", BRIDGE_STATUS_URL, BRIDGE_ANSWER_URL);
+    } else if (next === "url") {
+      writeStatusQuery("url", url, answerUrl);
+    } else {
+      setAnswer(undefined);
+      writeStatusQuery(next);
+    }
     setKind(next);
-  }, [url]);
+  }, [answerUrl, url]);
 
   return { engine, snap, day, error, feed, setFeedKind };
 }

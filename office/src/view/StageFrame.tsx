@@ -4,13 +4,17 @@ import { ACTIVITY_LABEL, type DeskDay } from "../feed/types";
 import { eventAt } from "../feed/time";
 import type { StatusKind } from "../feed/statusSource";
 import { recordAnswer } from "../feed/answers";
+import { clampDemoCount, rosterForDemo } from "../feed/demoBots";
+import { bridgeFeedActive, mockFeedActive, sampleDayActive } from "../feed/feedUi";
 import { SceneStage, type StageView } from "../scene/SceneStage";
+import type { AskAnchor } from "../scene/papercraft/RoomCanvas";
 import { activityFromBot, presentWorld } from "../scene/present";
 import { THEMES, type ThemeId } from "../scene/themes";
 import { Scrubber } from "../ui/Scrubber";
 import { SidePanel } from "../ui/SidePanel";
 import type { FeedStatus } from "./hooks";
 import { useChromeIdle, useFullscreen } from "./hooks";
+import { spaceShortcutBlocked } from "./keys";
 import { dockStartsHidden } from "./layout";
 import { openScenePopout } from "./openPopout";
 
@@ -62,9 +66,17 @@ export function StageFrame({
   const [details, setDetails] = useState(false);
   const [orbSheet, setOrbSheet] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
+  const [demoCount, setDemoCount] = useState<number | null>(null);
+  const [demoAnswered, setDemoAnswered] = useState<Set<string>>(() => new Set());
+  const [paperAsks, setPaperAsks] = useState<AskAnchor[]>([]);
   const scene = presentWorld(snap.world);
   const current = day ? eventAt(day.events, snap.minute) : null;
-  const bots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
+  const feedBots = useMemo(() => snap.world.botOrder.map((id) => snap.world.bots[id]).filter(Boolean), [snap.world]);
+  const demoEnabled = feed?.kind === "sample" || feed?.kind === "mock" || Boolean(feed?.fallback);
+  const bots = useMemo(() => {
+    if (!demoEnabled || demoCount === null) return feedBots;
+    return rosterForDemo(feedBots, demoCount, demoAnswered);
+  }, [demoAnswered, demoCount, demoEnabled, feedBots]);
   const asking = bots.find((bot) => bot.ask) ?? (scene ? snap.world.bots[scene.botId] : undefined);
   const ask = asking?.ask;
   const choices = ask?.choices ?? [];
@@ -75,8 +87,18 @@ export function StageFrame({
   const hideChrome = !reducedMotion && !details;
   const quietDock = !reducedMotion && dockStartsHidden(view, popout);
   const idle = useChromeIdle(rootRef, hideChrome, snap.playing, quietDock);
-  const paintedAsk = theme === "papercraft" && view === "full" && !popout;
+  const paintedAsk = theme === "papercraft" && view !== "orb";
   const live = Boolean(feed?.live);
+  useEffect(() => {
+    setDemoCount(null);
+  }, [feed?.kind, feed?.fallback]);
+  const paperScene = scene ?? {
+    botId: bots[0]?.id ?? "studio",
+    activity: "idle" as const,
+    title: "Studio",
+    tag: "",
+    needsYou: bots.some((bot) => bot.needsHuman),
+  };
 
   const seek = useCallback((minute: number) => engine.seek(minute), [engine]);
   useEffect(() => {
@@ -91,20 +113,25 @@ export function StageFrame({
   }, [day, view, live]);
 
   const answer = useCallback(
-    (choiceId: string, label: string) => {
-      const botId = asking?.id ?? scene?.botId;
-      if (!botId || !ask) return;
-      engine.answer({ botId, choiceId, answer: label, source: "touch" });
+    (choiceId: string, label: string, botId?: string) => {
+      const target = (botId ? bots.find((bot) => bot.id === botId) : undefined) ?? asking;
+      const targetAsk = target?.ask ?? ask;
+      const id = target?.id ?? scene?.botId;
+      if (!id || !targetAsk) return;
+      engine.answer({ botId: id, choiceId, answer: label, source: "touch" });
+      if (id.startsWith("demo-") && targetAsk.eventId) {
+        setDemoAnswered((prev) => new Set(prev).add(targetAsk.eventId));
+      }
       recordAnswer({
-        questionId: ask.eventId,
-        botId,
+        questionId: targetAsk.eventId,
+        botId: id,
         choiceId,
         answer: label,
         source: "touch",
         at: new Date().toISOString(),
       });
     },
-    [ask, asking?.id, engine, scene?.botId],
+    [ask, asking, bots, engine, scene?.botId],
   );
 
   useEffect(() => {
@@ -119,7 +146,8 @@ export function StageFrame({
         }
         return;
       }
-      if (event.key === " " ) {
+      if (event.key === " ") {
+        if (spaceShortcutBlocked(target)) return;
         event.preventDefault();
         engine.togglePlay();
       } else if (event.key === "ArrowRight") {
@@ -178,18 +206,42 @@ export function StageFrame({
               {error}
             </p>
           )}
-          {!scene && !error && <p className="banner">Opening the office…</p>}
-          {scene && (
+          {!scene && bots.length === 0 && !error && theme !== "papercraft" && <p className="banner">Opening the office…</p>}
+          {(scene || theme === "papercraft") && (
             <SceneStage
               theme={theme}
-              scene={scene}
+              scene={paperScene}
               reduced={reduced}
               view={popout ? "pop" : view}
-              caption={live ? scene.title : undefined}
+              caption={live ? paperScene.title : undefined}
+              bots={bots}
+              onPaperAsks={theme === "papercraft" ? setPaperAsks : undefined}
               onOrbTap={view === "orb" && choices.length > 0 && !orbSheet ? () => setOrbSheet(true) : undefined}
             />
           )}
-          {paintedAsk && choices.length > 0 && ask && (
+          {paintedAsk &&
+            paperAsks.map((item) => (
+              <div
+                key={item.botId}
+                className="paper-ask paper-ask-scene"
+                role="group"
+                aria-label={item.question}
+                style={{ left: Math.max(8, item.x - 70), top: Math.max(8, item.y - 92) }}
+              >
+                <span className="paper-ask-who">{item.name} asks</span>
+                {item.choices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    className={choice.id === "yes" ? "ask-yes" : "ask-no"}
+                    onClick={() => answer(choice.id, choice.label, item.botId)}
+                  >
+                    <span>{choice.label}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          {paintedAsk && paperAsks.length === 0 && choices.length > 0 && ask && (
             <div className="paper-ask" role="group" aria-label={ask.question}>
               <span className="paper-ask-who">{asking?.name ? `${asking.name} asks` : "Coral asks"}</span>
               {choices.map((choice) => (
@@ -266,11 +318,30 @@ export function StageFrame({
           </div>
           {(popout || view === "pop") && onFeedKind && (
             <div className="feed-switch strip-feed" role="group" aria-label="Status source">
-              <button type="button" aria-pressed={!live && !feed?.fallback} onClick={() => onFeedKind("sample")}>
+              <button type="button" aria-pressed={sampleDayActive(feed)} onClick={() => onFeedKind("sample")}>
                 Day
               </button>
-              <button type="button" aria-pressed={feed?.kind === "mock" && !feed.fallback} onClick={() => onFeedKind("mock")}>
+              <button type="button" aria-pressed={mockFeedActive(feed)} onClick={() => onFeedKind("mock")}>
                 Mock
+              </button>
+              <button type="button" aria-pressed={bridgeFeedActive(feed)} onClick={() => onFeedKind("bridge")}>
+                Bridge
+              </button>
+            </div>
+          )}
+          {(popout || view === "pop") && demoEnabled && theme === "papercraft" && (
+            <div className="bot-switch strip-feed" role="group" aria-label="Demo bots">
+              <button
+                type="button"
+                onClick={() => setDemoCount((count) => clampDemoCount((count ?? Math.max(feedBots.length, 1)) - 1))}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                onClick={() => setDemoCount((count) => clampDemoCount((count ?? Math.max(feedBots.length, 1)) + 1))}
+              >
+                +
               </button>
             </div>
           )}
@@ -296,11 +367,30 @@ export function StageFrame({
       <div className="glance" role="region" aria-label="Feed and animation">
         {onFeedKind && (
           <div className="feed-switch" role="group" aria-label="Status source">
-            <button type="button" aria-pressed={!live && !feed?.fallback} onClick={() => onFeedKind("sample")}>
+            <button type="button" aria-pressed={sampleDayActive(feed)} onClick={() => onFeedKind("sample")}>
               Sample Day
             </button>
-            <button type="button" aria-pressed={feed?.kind === "mock" && !feed.fallback} onClick={() => onFeedKind("mock")}>
+            <button type="button" aria-pressed={mockFeedActive(feed)} onClick={() => onFeedKind("mock")}>
               Live Mock
+            </button>
+            <button type="button" aria-pressed={bridgeFeedActive(feed)} onClick={() => onFeedKind("bridge")}>
+              Live Bridge
+            </button>
+          </div>
+        )}
+        {demoEnabled && theme === "papercraft" && view !== "orb" && (
+          <div className="bot-switch" role="group" aria-label="Demo bots">
+            <button
+              type="button"
+              onClick={() => setDemoCount((count) => clampDemoCount((count ?? Math.max(feedBots.length, 1)) - 1))}
+            >
+              − Bot
+            </button>
+            <button
+              type="button"
+              onClick={() => setDemoCount((count) => clampDemoCount((count ?? Math.max(feedBots.length, 1)) + 1))}
+            >
+              + Bot
             </button>
           </div>
         )}
