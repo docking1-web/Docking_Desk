@@ -27,13 +27,29 @@ describe("modular papercraft tiers", () => {
     expect(stationsOf(small, "rest").length).toBe(1);
     expect(stationsOf(medium, "wait").length).toBeGreaterThanOrEqual(1);
     expect(stationsOf(medium, "rest").length).toBeGreaterThanOrEqual(2);
+    const anchors = medium.stations.filter((station) => station.kind !== "walk");
+    for (let i = 0; i < anchors.length; i++) {
+      for (let j = i + 1; j < anchors.length; j++) {
+        const a = anchors[i]!;
+        const b = anchors[j]!;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(70);
+      }
+    }
     expect(medium.bays).toContain("wait");
     expect(large.bays).toEqual(expect.arrayContaining(["desk-wing", "archive", "plan-wing", "walkway", "wait", "rest"]));
     expect(stationsOf(large, "desk").length).toBe(2);
     expect(stationsOf(large, "pinboard").length).toBe(2);
+    const largeAnchors = large.stations.filter((station) => station.kind !== "walk" && station.kind !== "handoff");
+    for (let i = 0; i < largeAnchors.length; i++) {
+      for (let j = i + 1; j < largeAnchors.length; j++) {
+        const a = largeAnchors[i]!;
+        const b = largeAnchors[j]!;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(64);
+      }
+    }
     expect(stationsOf(large, "handoff").length).toBe(1);
     expect(layoutForCount(2).tier).toBe("small");
-    expect(layoutForCount(8).cols).toBeGreaterThan(layoutForCount(2).cols);
+    expect(layoutForCount(8).stations.length).toBeGreaterThan(layoutForCount(2).stations.length);
   });
 
   it("routes walking bots across open-floor waypoints", () => {

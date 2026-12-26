@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { BotSnapshot } from "../../engine/types";
 import { backingSize } from "../../view/backing";
-import { makeLayer, paintFrame, paintStaticRoom } from "./draw";
-import { fitCamera, isoProject, lerpCamera, type Camera } from "./iso";
-import { easeOut, layoutForCount, tierForCount, type RoomTier } from "./layout";
+import { tierForCount, type RoomTier } from "./layout";
 import { createSim, stepSim, type RoomSim } from "./sim";
-import { PaperStudio } from "./studio";
+import { fitStudio, loadStudioScene, paintStudio, scaleForBot, studioToScreen } from "./studioScene";
 
 export interface AskAnchor {
   botId: string;
@@ -14,6 +12,89 @@ export interface AskAnchor {
   choices: Array<{ id: string; label: string }>;
   x: number;
   y: number;
+}
+
+const ASK_W = 196;
+const ASK_H = 96;
+const ASK_W_NARROW = 280;
+const ASK_H_NARROW = 148;
+
+function overlaps(ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean {
+  return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+}
+
+function askSize(width: number): { w: number; h: number } {
+  if (width <= 520) return { w: Math.min(ASK_W_NARROW, width - 16), h: ASK_H_NARROW };
+  return { w: ASK_W, h: ASK_H };
+}
+
+function clampAsk(ask: AskAnchor, width: number, height: number, size: { w: number; h: number }): AskAnchor {
+  return {
+    ...ask,
+    x: Math.max(8, Math.min(width - size.w - 8, ask.x)),
+    y: Math.max(8, Math.min(height - size.h - 8, ask.y)),
+  };
+}
+
+function hitsAny(
+  ask: AskAnchor,
+  placed: AskAnchor[],
+  faces: Array<{ x: number; y: number; w: number; h: number }>,
+  size: { w: number; h: number },
+): boolean {
+  if (placed.some((other) => overlaps(ask.x, ask.y, size.w, size.h, other.x, other.y, size.w, size.h))) return true;
+  return faces.some((face) => overlaps(ask.x, ask.y, size.w, size.h, face.x, face.y, face.w, face.h));
+}
+
+function separateAsks(
+  asks: AskAnchor[],
+  width: number,
+  height: number,
+  faces: Array<{ x: number; y: number; w: number; h: number }>,
+): AskAnchor[] {
+  const size = askSize(width);
+  const placed: AskAnchor[] = [];
+  const ordered = [...asks].sort((a, b) => a.x - b.x || a.y - b.y);
+  for (const source of ordered) {
+    const candidates = [
+      { x: source.x, y: source.y },
+      { x: source.x, y: source.y - size.h - 12 },
+      { x: source.x - size.w - 16, y: source.y },
+      { x: source.x + size.w + 16, y: source.y },
+      { x: source.x - size.w / 2, y: source.y - size.h - 18 },
+      { x: source.x + 18, y: source.y - size.h - 12 },
+      { x: source.x - size.w - 18, y: source.y - size.h - 12 },
+      { x: source.x, y: source.y - size.h * 2 - 16 },
+      { x: 8, y: 8 },
+      { x: width - size.w - 8, y: 8 },
+      { x: 8, y: Math.max(8, height * 0.42) },
+      { x: width - size.w - 8, y: Math.max(8, height * 0.42) },
+    ];
+    let chosen = clampAsk({ ...source }, width, height, size);
+    let found = false;
+    for (const candidate of candidates) {
+      const next = clampAsk({ ...source, ...candidate }, width, height, size);
+      if (!hitsAny(next, placed, faces, size)) {
+        chosen = next;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      for (let y = 8; y <= height - size.h - 8 && !found; y += 18) {
+        for (let x = 8; x <= width - size.w - 8; x += 18) {
+          const next = clampAsk({ ...source, x, y }, width, height, size);
+          if (!hitsAny(next, placed, faces, size)) {
+            chosen = next;
+            found = true;
+            break;
+          }
+        }
+      }
+    }
+    placed.push(chosen);
+  }
+  return placed;
 }
 
 export function RoomCanvas({
@@ -34,13 +115,10 @@ export function RoomCanvas({
   pausedRef.current = paused;
   asksRef.current = onAsks;
   const simRef = useRef<RoomSim | null>(null);
-  const cameraRef = useRef<Camera | null>(null);
-  const cacheRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
-  const studioRef = useRef<PaperStudio | null>(null);
   const tierRef = useRef<RoomTier>("small");
   const fpsRef = useRef({ last: 0, frames: 0, samples: [] as number[] });
+  const blendRef = useRef(0);
   const [tier, setTier] = useState<RoomTier>(() => tierForCount(Math.max(1, bots.length)));
-  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -49,48 +127,18 @@ export function RoomCanvas({
     let raf = 0;
     let last = performance.now();
     let running = true;
-    let studio: PaperStudio | null = null;
-    try {
-      studio = new PaperStudio(canvas);
-      studioRef.current = studio;
-      setFallback(false);
-      void studio.load().then(() => {
-        if (running) loop(performance.now());
-      }).catch(() => {
-        /* Primitive room stays up if a model fails to load. */
-      });
-    } catch {
-      studio = null;
-      setFallback(true);
-    }
-
-    const onLost = (event: Event) => {
-      event.preventDefault();
-      studio?.dispose();
-      studio = null;
-      studioRef.current = null;
-      setFallback(true);
-    };
-    canvas.addEventListener("webglcontextlost", onLost);
-
-    const resize2d = () => {
-      const width = host.clientWidth;
-      const height = host.clientHeight;
-      if (width < 2 || height < 2) return null;
-      const size = backingSize(width, height, window.devicePixelRatio || 1);
-      if (canvas.width !== size.w || canvas.height !== size.h) {
-        canvas.width = size.w;
-        canvas.height = size.h;
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-        cacheRef.current = null;
-      }
-      canvas.dataset.dpr = size.dpr.toFixed(3);
-      return size;
-    };
+    let assets: Awaited<ReturnType<typeof loadStudioScene>> | null = null;
+    const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+    void loadStudioScene().then((loaded) => {
+      if (!running) return;
+      assets = loaded;
+      cancelAnimationFrame(raf);
+      last = performance.now();
+      loop(performance.now());
+    });
 
     const publishAsks = (asks: AskAnchor[]) => {
-      const stamp = asks.map((item) => `${item.botId}:${Math.round(item.x)}:${Math.round(item.y)}:${item.question}`).join("|");
+      const stamp = asks.map((item) => `${item.botId}:${Math.round(item.x / 4)}:${Math.round(item.y / 4)}:${item.question}`).join("|");
       if (stamp !== canvas.dataset.asks) {
         canvas.dataset.asks = stamp;
         asksRef.current?.(asks);
@@ -109,95 +157,75 @@ export function RoomCanvas({
       const nextTier = tierForCount(Math.max(1, liveBots.length || 1));
       if (nextTier !== tierRef.current) {
         tierRef.current = nextTier;
-        cacheRef.current = null;
         setTier(nextTier);
       }
-      const layout = layoutForCount(Math.max(1, liveBots.length || 1));
       const width = host.clientWidth;
       const height = host.clientHeight;
-
-      if (studio) {
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-        if (width > 1 && height > 1) studio.resize(width, height);
-        studio.sync(sim, livePaused, dt);
-        studio.render();
-        canvas.dataset.dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 1.5)).toFixed(3);
-        canvas.dataset.renderer = "webgl";
-        const stats = studio.stats();
-        canvas.dataset.calls = String(stats.calls);
-        canvas.dataset.triangles = String(stats.triangles);
-        canvas.dataset.geometries = String(stats.geometries);
-        canvas.dataset.textures = String(stats.textures);
-        canvas.dataset.memory = `${stats.geometries}/${stats.textures}`;
+      const size = backingSize(width, height, window.devicePixelRatio || 1);
+      if (canvas.width !== size.w || canvas.height !== size.h) {
+        canvas.width = size.w;
+        canvas.height = size.h;
+      }
+      if (canvas.style.width !== `${width}px`) canvas.style.width = `${width}px`;
+      if (canvas.style.height !== `${height}px`) canvas.style.height = `${height}px`;
+      if (canvas.dataset.dpr !== size.dpr.toFixed(3)) canvas.dataset.dpr = size.dpr.toFixed(3);
+      if (canvas.dataset.renderer !== "canvas2d") canvas.dataset.renderer = "canvas2d";
+      if (ctx && width > 1 && height > 1) {
+        ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+        ctx.fillStyle = "#f3ead9";
+        ctx.fillRect(0, 0, width, height);
+        const want = sim.layout.tier === "large" ? 1 : 0;
+        blendRef.current += (want - blendRef.current) * (livePaused ? 1 : Math.min(1, dt * 4));
+        const paintStart = performance.now();
+        if (assets) paintStudio(ctx, assets, sim, fitStudio(width, height), sim.time, livePaused, blendRef.current, width, height, size.dpr);
+        if (fpsRef.current.frames % 30 === 0) canvas.dataset.paintMs = (performance.now() - paintStart).toFixed(2);
+        const fit = fitStudio(width, height);
         const asks: AskAnchor[] = [];
-        for (const bot of liveBots) {
-          if (!bot.ask?.choices?.length) continue;
-          const projected = studio.asks(sim, [{ id: bot.id }])[0];
-          if (!projected) continue;
-          const screen = studio.project(projected.world, width, height);
-          asks.push({
-            botId: bot.id,
-            name: bot.name || bot.id,
-            question: bot.ask.question,
-            choices: bot.ask.choices,
-            x: Math.max(8, Math.min(width - 160, screen.x)),
-            y: Math.max(108, Math.min(height - 12, screen.y)),
-          });
+        const faces: Array<{ x: number; y: number; w: number; h: number }> = [];
+        for (const actor of sim.bots) {
+          const scale = scaleForBot(sim.layout, actor);
+          const face = studioToScreen(fit, actor.x, actor.y - 214 * scale);
+          const fw = 108 * scale * fit.scale;
+          const fh = 92 * scale * fit.scale;
+          faces.push({ x: face.x - fw / 2, y: face.y - fh / 2, w: fw, h: fh });
         }
-        canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
-        canvas.dataset.poses = sim.bots.map((bot) => `${bot.id}:${bot.x.toFixed(2)},${bot.y.toFixed(2)}`).join("|");
-        publishAsks(asks);
-      } else {
-        const size = resize2d();
-        const ctx = canvas.getContext("2d");
-        if (!size || !ctx) {
-          raf = requestAnimationFrame(loop);
-          return;
-        }
-        const target = fitCamera(layout.cols, layout.rows, size.w, size.h, layout.cameraPad);
-        if (!cameraRef.current) cameraRef.current = target;
-        cameraRef.current = livePaused ? target : lerpCamera(cameraRef.current, target, easeOut(Math.min(1, dt * 4)));
-        const camera = cameraRef.current;
-        const cacheKey = `${layout.tier}:${size.w}x${size.h}:${target.zoom.toFixed(3)}`;
-        if (!cacheRef.current || cacheRef.current.key !== cacheKey) {
-          const layer = makeLayer(size.w, size.h);
-          const layerCtx = layer.getContext("2d");
-          if (layerCtx) paintStaticRoom(layerCtx, size.w, size.h, layout, target);
-          cacheRef.current = { key: cacheKey, canvas: layer };
-        }
-        paintFrame(ctx, cacheRef.current.canvas, camera, sim, livePaused, size.w, size.h);
-        canvas.dataset.renderer = "canvas2d";
-        const asks: AskAnchor[] = [];
+        const prompt = askSize(width);
         for (const bot of liveBots) {
           if (!bot.ask?.choices?.length) continue;
           const actor = sim.bots.find((item) => item.id === bot.id);
           if (!actor) continue;
-          const screen = isoProject(actor.x, actor.y, 1.8, camera);
+          const scale = scaleForBot(sim.layout, actor);
+          const head = studioToScreen(fit, actor.x, actor.y - 268 * scale);
+          const side = 78 * scale * fit.scale;
+          const preferRight = actor.x < sim.layout.cols * 0.55;
           asks.push({
             botId: bot.id,
             name: bot.name || bot.id,
             question: bot.ask.question,
             choices: bot.ask.choices,
-            x: (screen.x / size.w) * width,
-            y: (screen.y / size.h) * height,
+            x: preferRight ? head.x + side : head.x - side - prompt.w,
+            y: head.y - prompt.h - 10,
           });
         }
-        publishAsks(asks);
+        publishAsks(separateAsks(asks, width, height, faces));
+        if (fpsRef.current.frames % 15 === 0) {
+          canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
+          canvas.dataset.poses = sim.bots.map((bot) => `${bot.id}:${bot.x.toFixed(0)},${bot.y.toFixed(0)}`).join("|");
+        }
       }
 
       const fps = fpsRef.current;
       if (fps.last) fps.samples.push(now - fps.last);
       fps.last = now;
       fps.frames += 1;
+      if (fps.frames % 30 === 0) canvas.dataset.frames = String(fps.frames);
       if (fps.samples.length > 90) fps.samples.shift();
       if (fps.frames % 30 === 0 && fps.samples.length > 10) {
         const sorted = [...fps.samples].sort((a, b) => a - b);
         const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0;
         canvas.dataset.frameP95 = p95.toFixed(2);
-        canvas.dataset.tier = layout.tier;
+        canvas.dataset.tier = sim.layout.tier;
         canvas.dataset.bots = String(liveBots.length);
-        canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
       }
 
       if (livePaused || document.visibilityState === "hidden") return;
@@ -231,9 +259,6 @@ export function RoomCanvas({
       kickRef.current = null;
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
-      canvas.removeEventListener("webglcontextlost", onLost);
-      studio?.dispose();
-      studioRef.current = null;
     };
   }, []);
 
@@ -242,16 +267,13 @@ export function RoomCanvas({
   }, [paused]);
 
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        className="paper-room"
-        data-tier={tier}
-        data-bots={bots.length}
-        role="img"
-        aria-label={`Papercraft studio, ${tier} room, ${bots.length} bots`}
-      />
-      {fallback && <p className="paper-fallback">3D studio unavailable. Showing the 2D papercraft room.</p>}
-    </>
+    <canvas
+      ref={canvasRef}
+      className="paper-room"
+      data-tier={tier}
+      data-bots={bots.length}
+      role="img"
+      aria-label={`Papercraft studio, ${tier} room, ${bots.length} bots`}
+    />
   );
 }

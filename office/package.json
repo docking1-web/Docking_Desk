@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-models.mjs && tsc --noEmit && vite build",
-    "models": "node scripts/build-models.mjs",
+    "build": "tsc --noEmit && vite build",
+    "sprites": "python3 scripts/extract-studio-sprites.py",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
     "bridge": "node scripts/status-bridge.mjs",
@@ -17,14 +17,12 @@
     "@fontsource/fraunces": "^5.2.9",
     "@fontsource/outfit": "^5.2.8",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "three": "^0.188.0"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^5.1.0",
     "typescript": "^5.9.0",
     "vite": "^7.2.0",

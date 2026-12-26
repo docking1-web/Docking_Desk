@@ -37,6 +37,35 @@ describe("papercraft station occupancy", () => {
     }
   });
 
+  it("sits idle bots only on cushions", () => {
+    const bots = roster(5).map((bot, index) => ({
+      ...bot,
+      state: index === 0 ? ("working" as const) : ("idle" as const),
+      needsHuman: false,
+      action: index === 0 ? ("work" as const) : ("idle" as const),
+    }));
+    const sim = createSim(bots);
+    for (const bot of sim.bots) {
+      if (bot.state !== "idle") continue;
+      const station = sim.layout.stations.find((item) => item.id === bot.stationId);
+      if (station?.kind === "rest") expect(bot.pose).toBe("sit");
+      else expect(bot.pose).not.toBe("sit");
+    }
+  });
+
+  it("keeps arrived bots locked to their station anchors", () => {
+    const bots = roster(5);
+    const sim = createSim(bots);
+    for (let step = 0; step < 40; step++) stepSim(sim, bots, 0.05, false);
+    for (const bot of sim.bots) {
+      if (bot.pose === "walk" || bot.pose === "carry") continue;
+      const station = sim.layout.stations.find((item) => item.id === bot.stationId);
+      expect(station).toBeTruthy();
+      expect(bot.x).toBe(station!.x);
+      expect(bot.y).toBe(station!.y);
+    }
+  });
+
   it("keeps unique stations after a carry handoff reassignment", () => {
     const bots = roster(6).map((bot) => ({ ...bot, state: "working" as const, needsHuman: false, action: "work" as const }));
     const sim = createSim(bots);

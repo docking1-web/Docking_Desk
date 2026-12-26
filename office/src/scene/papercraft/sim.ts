@@ -74,10 +74,7 @@ export function assignStations(bots: SimBot[], layout: RoomLayout): Map<string, 
     if (!station) station = claim(occupiedBy, layout.stations);
     if (!station) continue;
     occupiedBy.set(station.id, bot.id);
-    const stand = {
-      x: station.x + ((bot.index % 3) - 1) * 0.18,
-      y: station.y + (bot.index % 2 === 0 ? 0.12 : -0.1),
-    };
+    const stand = { x: station.x, y: station.y };
     if (bot.stationId !== station.id) {
       bot.stationId = station.id;
       bot.path = pathTo(layout, { x: bot.x, y: bot.y }, stand);
@@ -129,7 +126,8 @@ function snapToStations(bots: SimBot[], layout: RoomLayout): void {
     bot.y = station.y;
     bot.path = [];
     bot.pathI = 0;
-    bot.pose = bot.state === "waiting" ? "wait" : bot.state === "working" ? "work" : "sit";
+    const resting = bot.state !== "waiting" && bot.state !== "working" && bot.state !== "error" && bot.state !== "blocked";
+    bot.pose = bot.state === "waiting" ? "wait" : bot.state === "working" || bot.state === "error" || bot.state === "blocked" ? "work" : resting && station.kind === "rest" ? "sit" : "stand";
     bot.seated = bot.pose === "sit";
   }
 }
@@ -175,25 +173,25 @@ function separate(bots: SimBot[], layout: RoomLayout): void {
       if (!aWalking && !bWalking) continue;
       const aTarget = a.path[a.pathI];
       const bTarget = b.path[b.pathI];
-      const aNear = aTarget ? Math.hypot(aTarget.x - a.x, aTarget.y - a.y) < 0.45 : true;
-      const bNear = bTarget ? Math.hypot(bTarget.x - b.x, bTarget.y - b.y) < 0.45 : true;
+      const aNear = aTarget ? Math.hypot(aTarget.x - a.x, aTarget.y - a.y) < 28 : true;
+      const bNear = bTarget ? Math.hypot(bTarget.x - b.x, bTarget.y - b.y) < 28 : true;
       if ((aWalking && aNear) || (bWalking && bNear)) continue;
       const dx = a.x - b.x;
       const dy = a.y - b.y;
       const dist = Math.hypot(dx, dy);
-      if (dist >= 0.5 || dist < 0.0001) continue;
-      const push = (0.5 - dist) * 0.35;
+      if (dist >= 78 || dist < 0.0001) continue;
+      const push = (78 - dist) * 0.35;
       const nx = dx / dist;
       const ny = dy / dist;
-      a.x = Math.max(0.4, Math.min(layout.cols - 0.4, a.x + nx * push));
-      a.y = Math.max(0.4, Math.min(layout.rows - 0.4, a.y + ny * push));
-      b.x = Math.max(0.4, Math.min(layout.cols - 0.4, b.x - nx * push));
-      b.y = Math.max(0.4, Math.min(layout.rows - 0.4, b.y - ny * push));
+      a.x = Math.max(40, Math.min(layout.cols - 40, a.x + nx * push));
+      a.y = Math.max(40, Math.min(layout.rows - 40, a.y + ny * push));
+      b.x = Math.max(40, Math.min(layout.cols - 40, b.x - nx * push));
+      b.y = Math.max(40, Math.min(layout.rows - 40, b.y - ny * push));
     }
   }
 }
 
-function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, time: number): boolean {
+function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, time: number, courierBusy: boolean): boolean {
   bot.workT += paused ? 0 : dt;
   if (paused) {
     bot.bounce = 0;
@@ -204,34 +202,42 @@ function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, t
     const dx = target.x - bot.x;
     const dy = target.y - bot.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 0.16) {
+    if (dist < 8) {
       bot.x = target.x;
       bot.y = target.y;
       bot.pathI += 1;
     } else {
-      const speed = 1.55;
+      const speed = 170;
       const step = Math.min(dist, speed * dt);
       bot.x += (dx / dist) * step;
       bot.y += (dy / dist) * step;
-      bot.facing = dx - dy >= 0 ? 1 : -1;
+      bot.facing = dx >= 0 ? 1 : -1;
       bot.yaw = Math.atan2(dx, dy);
       bot.pose = bot.carry ? "carry" : "walk";
-      bot.bounce = Math.sin(time * 10 + bot.index) * 0.08;
+      bot.bounce = Math.sin(time * 10 + bot.index) * 3.2;
       bot.seated = false;
       return false;
     }
   }
   bot.bounce = 0;
   const station = layout.stations.find((item) => item.id === bot.stationId);
+  if (station && bot.pathI >= bot.path.length) {
+    bot.x = station.x;
+    bot.y = station.y;
+    if (station.kind === "shelf" && station.x < layout.cols * 0.35) bot.facing = -1;
+    else if (station.kind === "desk" || station.kind === "pinboard" || station.kind === "shelf") bot.facing = 1;
+  }
   const role = roleOf(bot.state, bot.state === "waiting");
   if (role === "wait") {
     bot.pose = "wait";
     bot.carry = null;
+    bot.seated = false;
     return false;
   }
   if (role === "rest") {
-    bot.pose = "sit";
-    bot.seated = true;
+    const onCushion = station?.kind === "rest";
+    bot.pose = onCushion ? "sit" : "stand";
+    bot.seated = onCushion;
     bot.carry = null;
     return false;
   }
@@ -242,10 +248,14 @@ function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, t
   if (bot.carry && time >= bot.carryUntil) {
     bot.carry = null;
     bot.workT = 0;
-    return true;
+    if (station) {
+      bot.path = pathTo(layout, { x: bot.x, y: bot.y }, { x: station.x, y: station.y });
+      bot.pathI = 0;
+    }
+    return false;
   }
-  if (!bot.carry && bot.workT > 7 + (bot.index % 4) && station && station.kind !== "handoff") {
-    const dest = layout.stations.find((item) => item.kind === "handoff") ?? workStations(layout).find((item) => item.id !== station.id);
+  if (!courierBusy && !bot.carry && bot.workT > 11 + (bot.index % 4) && station && station.kind !== "handoff") {
+    const dest = layout.stations.find((item) => item.kind === "handoff") ?? layout.stations.find((item) => item.kind === "walk");
     if (dest) {
       bot.carry = bot.index % 2 === 0 ? "envelope" : "scroll";
       bot.carryUntil = time + 3.2;
@@ -263,11 +273,10 @@ function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, t
 export function stepSim(sim: RoomSim, worldBots: BotSnapshot[], dt: number, paused: boolean): void {
   syncRoster(sim, worldBots);
   if (!paused) sim.time += dt;
-  let reassign = false;
+  let courierBusy = sim.bots.some((bot) => bot.carry !== null);
   for (const bot of sim.bots) {
-    if (stepBot(bot, dt, paused, sim.layout, sim.time)) reassign = true;
+    if (stepBot(bot, dt, paused, sim.layout, sim.time, courierBusy)) courierBusy = true;
   }
-  if (reassign) sim.occupiedBy = assignStations(sim.bots, sim.layout);
   if (!paused) separate(sim.bots, sim.layout);
   const occupied = new Set(
     sim.bots.filter((bot) => bot.pose !== "walk" && bot.pose !== "carry").map((bot) => bot.stationId),
@@ -278,4 +287,7 @@ export function stepSim(sim: RoomSim, worldBots: BotSnapshot[], dt: number, paus
     const current = sim.lamps[station.lampId] ?? 0.18;
     sim.lamps[station.lampId] = paused ? want : current + (want - current) * Math.min(1, dt * 4);
   }
+  const floorWant = sim.layout.tier === "large" && sim.bots.some((bot) => bot.stationId?.startsWith("rest")) ? 1 : 0.22;
+  const floorNow = sim.lamps["lamp-floor"] ?? 0.22;
+  sim.lamps["lamp-floor"] = paused ? floorWant : floorNow + (floorWant - floorNow) * Math.min(1, dt * 4);
 }
