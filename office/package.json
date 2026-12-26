@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/build-models.mjs && tsc --noEmit && vite build",
+    "models": "node scripts/build-models.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
     "bridge": "node scripts/status-bridge.mjs",

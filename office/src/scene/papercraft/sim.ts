@@ -121,10 +121,24 @@ function blankBot(bot: BotSnapshot, index: number, x: number, y: number): SimBot
   };
 }
 
+function snapToStations(bots: SimBot[], layout: RoomLayout): void {
+  for (const bot of bots) {
+    const station = layout.stations.find((item) => item.id === bot.stationId);
+    if (!station) continue;
+    bot.x = station.x;
+    bot.y = station.y;
+    bot.path = [];
+    bot.pathI = 0;
+    bot.pose = bot.state === "waiting" ? "wait" : bot.state === "working" ? "work" : "sit";
+    bot.seated = bot.pose === "sit";
+  }
+}
+
 export function createSim(worldBots: BotSnapshot[]): RoomSim {
   const layout = layoutForCount(Math.max(1, worldBots.length));
-  const bots = worldBots.map((bot, index) => blankBot(bot, index, 4 + (index % 3) * 0.55, 4.2 + Math.floor(index / 3) * 0.45));
+  const bots = worldBots.map((bot, index) => blankBot(bot, index, layout.cols * 0.5, layout.rows * 0.5));
   const occupiedBy = assignStations(bots, layout);
+  snapToStations(bots, layout);
   return { bots, lamps: {}, layout, time: 0, occupiedBy };
 }
 
@@ -148,6 +162,7 @@ function syncRoster(sim: RoomSim, worldBots: BotSnapshot[]): void {
   });
   sim.bots = next;
   sim.occupiedBy = assignStations(sim.bots, layout);
+  if (tierChanged || next.length !== byId.size) snapToStations(sim.bots, layout);
 }
 
 function separate(bots: SimBot[], layout: RoomLayout): void {

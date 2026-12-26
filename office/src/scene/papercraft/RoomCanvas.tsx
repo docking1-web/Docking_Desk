@@ -26,6 +26,13 @@ export function RoomCanvas({
   onAsks?: (asks: AskAnchor[]) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const botsRef = useRef(bots);
+  const pausedRef = useRef(paused);
+  const asksRef = useRef(onAsks);
+  const kickRef = useRef<(() => void) | null>(null);
+  botsRef.current = bots;
+  pausedRef.current = paused;
+  asksRef.current = onAsks;
   const simRef = useRef<RoomSim | null>(null);
   const cameraRef = useRef<Camera | null>(null);
   const cacheRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
@@ -47,10 +54,24 @@ export function RoomCanvas({
       studio = new PaperStudio(canvas);
       studioRef.current = studio;
       setFallback(false);
+      void studio.load().then(() => {
+        if (running) loop(performance.now());
+      }).catch(() => {
+        /* Primitive room stays up if a model fails to load. */
+      });
     } catch {
       studio = null;
       setFallback(true);
     }
+
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      studio?.dispose();
+      studio = null;
+      studioRef.current = null;
+      setFallback(true);
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
 
     const resize2d = () => {
       const width = host.clientWidth;
@@ -72,7 +93,7 @@ export function RoomCanvas({
       const stamp = asks.map((item) => `${item.botId}:${Math.round(item.x)}:${Math.round(item.y)}:${item.question}`).join("|");
       if (stamp !== canvas.dataset.asks) {
         canvas.dataset.asks = stamp;
-        onAsks?.(asks);
+        asksRef.current?.(asks);
       }
     };
 
@@ -80,16 +101,18 @@ export function RoomCanvas({
       if (!running) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!simRef.current) simRef.current = createSim(bots);
+      const liveBots = botsRef.current;
+      const livePaused = pausedRef.current;
+      if (!simRef.current) simRef.current = createSim(liveBots);
       const sim = simRef.current;
-      stepSim(sim, bots, dt, paused);
-      const nextTier = tierForCount(Math.max(1, bots.length || 1));
+      stepSim(sim, liveBots, dt, livePaused);
+      const nextTier = tierForCount(Math.max(1, liveBots.length || 1));
       if (nextTier !== tierRef.current) {
         tierRef.current = nextTier;
         cacheRef.current = null;
         setTier(nextTier);
       }
-      const layout = layoutForCount(Math.max(1, bots.length || 1));
+      const layout = layoutForCount(Math.max(1, liveBots.length || 1));
       const width = host.clientWidth;
       const height = host.clientHeight;
 
@@ -97,12 +120,18 @@ export function RoomCanvas({
         canvas.style.width = `${width}px`;
         canvas.style.height = `${height}px`;
         if (width > 1 && height > 1) studio.resize(width, height);
-        studio.sync(sim, paused, dt);
+        studio.sync(sim, livePaused, dt);
         studio.render();
         canvas.dataset.dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 1.5)).toFixed(3);
         canvas.dataset.renderer = "webgl";
+        const stats = studio.stats();
+        canvas.dataset.calls = String(stats.calls);
+        canvas.dataset.triangles = String(stats.triangles);
+        canvas.dataset.geometries = String(stats.geometries);
+        canvas.dataset.textures = String(stats.textures);
+        canvas.dataset.memory = `${stats.geometries}/${stats.textures}`;
         const asks: AskAnchor[] = [];
-        for (const bot of bots) {
+        for (const bot of liveBots) {
           if (!bot.ask?.choices?.length) continue;
           const projected = studio.asks(sim, [{ id: bot.id }])[0];
           if (!projected) continue;
@@ -112,10 +141,12 @@ export function RoomCanvas({
             name: bot.name || bot.id,
             question: bot.ask.question,
             choices: bot.ask.choices,
-            x: screen.x,
-            y: screen.y,
+            x: Math.max(8, Math.min(width - 160, screen.x)),
+            y: Math.max(108, Math.min(height - 12, screen.y)),
           });
         }
+        canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
+        canvas.dataset.poses = sim.bots.map((bot) => `${bot.id}:${bot.x.toFixed(2)},${bot.y.toFixed(2)}`).join("|");
         publishAsks(asks);
       } else {
         const size = resize2d();
@@ -126,7 +157,7 @@ export function RoomCanvas({
         }
         const target = fitCamera(layout.cols, layout.rows, size.w, size.h, layout.cameraPad);
         if (!cameraRef.current) cameraRef.current = target;
-        cameraRef.current = paused ? target : lerpCamera(cameraRef.current, target, easeOut(Math.min(1, dt * 4)));
+        cameraRef.current = livePaused ? target : lerpCamera(cameraRef.current, target, easeOut(Math.min(1, dt * 4)));
         const camera = cameraRef.current;
         const cacheKey = `${layout.tier}:${size.w}x${size.h}:${target.zoom.toFixed(3)}`;
         if (!cacheRef.current || cacheRef.current.key !== cacheKey) {
@@ -135,10 +166,10 @@ export function RoomCanvas({
           if (layerCtx) paintStaticRoom(layerCtx, size.w, size.h, layout, target);
           cacheRef.current = { key: cacheKey, canvas: layer };
         }
-        paintFrame(ctx, cacheRef.current.canvas, camera, sim, paused, size.w, size.h);
+        paintFrame(ctx, cacheRef.current.canvas, camera, sim, livePaused, size.w, size.h);
         canvas.dataset.renderer = "canvas2d";
         const asks: AskAnchor[] = [];
-        for (const bot of bots) {
+        for (const bot of liveBots) {
           if (!bot.ask?.choices?.length) continue;
           const actor = sim.bots.find((item) => item.id === bot.id);
           if (!actor) continue;
@@ -165,30 +196,50 @@ export function RoomCanvas({
         const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0;
         canvas.dataset.frameP95 = p95.toFixed(2);
         canvas.dataset.tier = layout.tier;
-        canvas.dataset.bots = String(bots.length);
+        canvas.dataset.bots = String(liveBots.length);
         canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
       }
 
-      if (document.hidden) return;
+      if (livePaused || document.visibilityState === "hidden") return;
       raf = requestAnimationFrame(loop);
     };
 
     const onVis = () => {
-      if (document.visibilityState === "visible" && running) {
-        last = performance.now();
-        raf = requestAnimationFrame(loop);
+      if (!running) return;
+      cancelAnimationFrame(raf);
+      if (document.visibilityState !== "visible" || pausedRef.current) {
+        loop(performance.now());
+        return;
       }
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
     };
     document.addEventListener("visibilitychange", onVis);
-    raf = requestAnimationFrame(loop);
+    kickRef.current = () => {
+      if (!running) return;
+      cancelAnimationFrame(raf);
+      last = performance.now();
+      if (pausedRef.current || document.visibilityState === "hidden") {
+        loop(performance.now());
+        return;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    loop(performance.now());
     return () => {
       running = false;
+      kickRef.current = null;
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
+      canvas.removeEventListener("webglcontextlost", onLost);
       studio?.dispose();
       studioRef.current = null;
     };
-  }, [bots, onAsks, paused]);
+  }, []);
+
+  useEffect(() => {
+    kickRef.current?.();
+  }, [paused]);
 
   return (
     <>

@@ -238,9 +238,10 @@ export function StageFrame({
                 className="paper-ask paper-ask-scene"
                 role="group"
                 aria-label={item.question}
-                style={{ left: Math.max(8, item.x + 18), top: Math.max(8, item.y - 78) }}
+                style={{ left: Math.max(8, item.x - 78), top: Math.max(8, item.y - 78) }}
               >
                 <span className="paper-ask-who">{item.name} asks</span>
+                <p className="paper-ask-q">{item.question}</p>
                 {item.choices.map((choice) => (
                   <button
                     key={choice.id}
@@ -318,8 +319,8 @@ export function StageFrame({
 
       {view !== "orb" && (
         <div className="strip" tabIndex={0} role="region" aria-label="Bots at work">
-          <div className="strip-scroll">
-            {bots.map((bot) => (
+          <div className="strip-scroll" tabIndex={0} role="region" aria-label="Bot status list">
+            {(popAsk ? bots.slice(0, 3) : bots).map((bot) => (
               <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}${bot.state === "idle" || bot.state === "offline" ? " dim" : ""}`}>
                 <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
                 <span className="pill-name">{bot.name || bot.id}</span>
@@ -340,6 +341,7 @@ export function StageFrame({
                 )}
               </span>
             ))}
+            {popAsk && bots.length > 3 && <span className="pill pill-more">+{bots.length - 3}</span>}
           </div>
           {(popout || view === "pop") && onToggleMotion && (
             <button

@@ -1,10 +1,12 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
 import type { BotSnapshot } from "../engine/types";
 import { ACTIVITY_LABEL } from "../feed/types";
 import { hideSvgLabels } from "../view/layout";
 import { useSceneBacking } from "../view/useBacking";
 import { OrbFace } from "./OrbFace";
-import { RoomCanvas, type AskAnchor } from "./papercraft/RoomCanvas";
+import type { AskAnchor } from "./papercraft/RoomCanvas";
+
+const RoomCanvas = lazy(() => import("./papercraft/RoomCanvas").then((mod) => ({ default: mod.RoomCanvas })));
 import { PapercraftOrb } from "./themes/Papercraft";
 import type { SceneView } from "./present";
 import { DESK_SKIN } from "./skin";
@@ -64,7 +66,9 @@ export const SceneStage = memo(function SceneStage({
             <OrbFace theme={theme} needsYou={needsYou} />
           )
         ) : paperRoom ? (
-          <RoomCanvas bots={bots} paused={reduced} onAsks={onPaperAsks} />
+          <Suspense fallback={null}>
+            <RoomCanvas bots={bots} paused={reduced} onAsks={onPaperAsks} />
+          </Suspense>
         ) : (
           <svg
             className="scene-swap"

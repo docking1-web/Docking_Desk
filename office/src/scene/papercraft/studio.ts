@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { layoutForCount, type RoomLayout, type Station } from "./layout";
+import { cloneModel, loadStudioModels, releaseStudioModels, tintCardstock, type StudioModels } from "./models";
 import { botColor, PAPER } from "./palette";
 import type { RoomSim, SimBot } from "./sim";
 import { paperMaterial, studioTextures, woodMaterial } from "./textures";
@@ -175,6 +177,9 @@ export class PaperStudio {
   private targetLook = new THREE.Vector3();
   private viewW = 0;
   private viewH = 0;
+  private models: StudioModels | null = null;
+  private envTarget: THREE.WebGLRenderTarget | null = null;
+  private disposed = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -183,12 +188,47 @@ export class PaperStudio {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 80);
     this.scene.background = new THREE.Color("#efe4d3");
     this.scene.add(this.room);
     this.addLights();
+    this.addEnvironment();
     this.rebuild(this.layout);
+  }
+
+  async load() {
+    const models = await loadStudioModels();
+    if (this.disposed) {
+      for (const model of Object.values(models) as THREE.Group[]) {
+        model.traverse((child: THREE.Object3D) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          child.geometry?.dispose();
+          const material = child.material;
+          if (Array.isArray(material)) material.forEach((item) => item.dispose());
+          else material?.dispose();
+        });
+      }
+      return;
+    }
+    this.models = models;
+    this.rebuild(this.layout);
+  }
+
+  private addEnvironment() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const env = new RoomEnvironment();
+    this.envTarget = pmrem.fromScene(env, 0.04);
+    this.scene.environment = this.envTarget.texture;
+    env.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        const material = child.material;
+        if (Array.isArray(material)) material.forEach((item) => item.dispose());
+        else material.dispose();
+      }
+    });
+    pmrem.dispose();
   }
 
   private addLights() {
@@ -222,7 +262,7 @@ export class PaperStudio {
   private fitCamera(width: number, height: number) {
     const span = Math.max(this.layout.cols, this.layout.rows) + 1.2;
     const aspect = width / Math.max(1, height);
-    const fill = 0.92;
+    const fill = 0.84;
     const view = span / fill;
     this.camera.left = (-view * aspect) / 2;
     this.camera.right = (view * aspect) / 2;
@@ -255,14 +295,17 @@ export class PaperStudio {
       maxY = Math.max(maxY, p.y);
     }
     const used = Math.max(maxX - minX, maxY - minY) / 2;
-    this.targetZoom = Math.max(0.8, Math.min(2.6, fill / Math.max(0.2, used)));
-    if (height < 280) this.targetZoom *= 1.18;
+    this.targetZoom = Math.max(0.8, Math.min(2.15, fill / Math.max(0.2, used)));
+    if (height < 280) this.targetZoom *= 1.72;
     this.zoom = this.targetZoom;
+    this.camera.zoom = this.zoom;
+    this.camera.updateProjectionMatrix();
   }
 
   rebuild(layout: RoomLayout) {
     this.layout = layout;
     this.scene.remove(this.room);
+    this.disposeOwned(this.room);
     this.room = new THREE.Group();
     this.lamps.clear();
     this.scene.add(this.room);
@@ -274,24 +317,35 @@ export class PaperStudio {
     const backLeft = box(0.22, 2.5, layout.rows, wallInner, 0.05, 1.25, layout.rows / 2);
     const backRight = box(layout.cols, 2.5, 0.22, wall, layout.cols / 2, 1.25, 0.05);
     this.room.add(backLeft, backRight);
-    const clouds: Array<[number, number, number, string, number]> = [
-      [0.2, 1.55, layout.rows * 0.38, PAPER.hillClay, 1],
-      [0.22, 1.35, layout.rows * 0.62, PAPER.hillCream, 0.85],
-      [layout.cols * 0.38, 1.6, 0.22, PAPER.hillLav, 1.05],
-      [layout.cols * 0.68, 1.4, 0.22, PAPER.hillSage, 0.9],
-    ];
-    for (const [x, y, z, color, scale] of clouds) {
-      const cloud = cloudMesh(color, scale);
-      cloud.position.set(x, y, z);
-      if (z < 0.4) cloud.rotation.y = Math.PI / 2;
-      else cloud.rotation.y = 0;
-      this.room.add(cloud);
+    if (this.models) {
+      const backClouds = cloneModel(this.models.clouds);
+      backClouds.position.set(0.4, 1.62, 0.22);
+      backClouds.scale.set(layout.cols / 8.6, 0.82, 1);
+      this.room.add(backClouds);
+      const sideClouds = cloneModel(this.models.clouds);
+      sideClouds.position.set(0.22, 1.58, 0.45);
+      sideClouds.rotation.y = -Math.PI / 2;
+      sideClouds.scale.set(layout.rows / 8.8, 0.82, 1);
+      this.room.add(sideClouds);
+    } else {
+      const clouds: Array<[number, number, number, string, number]> = [
+        [0.2, 1.55, layout.rows * 0.38, PAPER.hillClay, 1],
+        [0.22, 1.35, layout.rows * 0.62, PAPER.hillCream, 0.85],
+        [layout.cols * 0.38, 1.6, 0.22, PAPER.hillLav, 1.05],
+        [layout.cols * 0.68, 1.4, 0.22, PAPER.hillSage, 0.9],
+      ];
+      for (const [x, y, z, color, scale] of clouds) {
+        const cloud = cloudMesh(color, scale);
+        cloud.position.set(x, y, z);
+        if (z < 0.4) cloud.rotation.y = Math.PI / 2;
+        this.room.add(cloud);
+      }
     }
     const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.04, 28), paperMaterial(PAPER.rug));
     rug.position.set(layout.cols * 0.5, 0.02, layout.rows * 0.52);
     rug.receiveShadow = true;
     this.room.add(rug);
-    this.room.add(plant(0.7, layout.rows - 0.7), plant(layout.cols - 0.7, 0.8));
+    this.room.add(this.placePlant(0.7, layout.rows - 0.7), this.placePlant(layout.cols - 0.7, 0.8));
     if (layout.tier !== "small") {
       const seam = box(0.04, 0.01, layout.rows - 0.3, paperMaterial(PAPER.seam), layout.cols * 0.5, 0.01, layout.rows / 2);
       this.room.add(seam);
@@ -299,25 +353,67 @@ export class PaperStudio {
     if (layout.tier === "large") {
       this.room.add(box(3.2, 0.7, 0.16, wall, 1.8, 0.35, 7.35));
       this.room.add(box(3.2, 0.7, 0.16, wall, layout.cols - 1.8, 0.35, 7.35));
-      this.room.add(plant(1.1, 8.7), plant(layout.cols - 1.1, layout.rows - 0.8));
-      const archive = new THREE.Group();
-      archive.add(box(2.4, 1.6, 0.42, woodMaterial(PAPER.wood), 5.9, 0.8, 0.45));
-      books(archive, 4.9, 0.7, 0.45, 8);
-      archive.add(box(0.42, 1.6, 2.1, woodMaterial(PAPER.wood), 7.2, 0.8, 1.3));
-      books(archive, 7.2, 0.7, 0.7, 5);
-      this.room.add(archive);
+      this.room.add(this.placePlant(1.1, 8.7), this.placePlant(layout.cols - 1.1, layout.rows - 0.8));
+      if (this.models) {
+        const archiveA = cloneModel(this.models.bookshelf);
+        archiveA.position.set(5.9, 0, 0.55);
+        const archiveB = cloneModel(this.models.bookshelf);
+        archiveB.position.set(8.4, 0, 0.55);
+        shadowize(archiveA);
+        shadowize(archiveB);
+        this.room.add(archiveA, archiveB);
+      } else {
+        const archive = new THREE.Group();
+        archive.add(box(2.4, 1.6, 0.42, woodMaterial(PAPER.wood), 5.9, 0.8, 0.45));
+        books(archive, 4.9, 0.7, 0.45, 8);
+        archive.add(box(0.42, 1.6, 2.1, woodMaterial(PAPER.wood), 7.2, 0.8, 1.3));
+        books(archive, 7.2, 0.7, 0.7, 5);
+        this.room.add(archive);
+      }
     }
     for (const station of layout.stations) this.addStation(station);
-    const pendantA = makeLamp("pendant");
-    pendantA.position.set(layout.cols * 0.32, 2.35, 1.4);
-    const pendantB = makeLamp("pendant");
-    pendantB.position.set(layout.cols * 0.72, 2.35, 1.5);
+    const pendantA = this.models ? cloneModel(this.models.lamp) : makeLamp("pendant");
+    pendantA.position.set(layout.cols * 0.32, 1.55, 1.4);
+    const pendantB = this.models ? cloneModel(this.models.lamp) : makeLamp("pendant");
+    pendantB.position.set(layout.cols * 0.72, 1.55, 1.5);
     this.room.add(pendantA, pendantB);
+    if (this.models) {
+      const glowA = new THREE.PointLight(PAPER.glow, 0.35, 4.6, 1.6);
+      glowA.position.set(layout.cols * 0.32, 1.55, 1.4);
+      const glowB = new THREE.PointLight(PAPER.glow, 0.28, 4.6, 1.6);
+      glowB.position.set(layout.cols * 0.72, 1.55, 1.5);
+      this.room.add(glowA, glowB);
+    }
     if (this.viewW > 1 && this.viewH > 1) this.fitCamera(this.viewW, this.viewH);
+  }
+
+  private placePlant(x: number, z: number) {
+    if (this.models) {
+      const item = cloneModel(this.models.plant);
+      item.position.set(x, 0, z);
+      shadowize(item);
+      return item;
+    }
+    return plant(x, z);
   }
 
   private addStation(station: Station) {
     if (station.kind === "walk") return;
+    if (this.models && (station.kind === "desk" || station.kind === "shelf" || station.kind === "pinboard" || station.kind === "rest")) {
+      const source =
+        station.kind === "desk" ? this.models.desk : station.kind === "shelf" ? this.models.bookshelf : station.kind === "pinboard" ? this.models.pinboard : this.models.cushion;
+      const item = cloneModel(source);
+      item.position.set(station.x, 0, station.y);
+      shadowize(item);
+      this.room.add(item);
+      if (station.kind === "desk" || station.kind === "pinboard") {
+        const light = new THREE.PointLight(PAPER.glow, 0.25, 4.2, 1.6);
+        light.position.set(station.x + 0.55, station.kind === "desk" ? 0.85 : 1.9, station.y);
+        this.room.add(light);
+        if (station.lampId) this.lamps.set(station.lampId, light);
+      }
+      return;
+    }
     const group = new THREE.Group();
     group.position.set(station.x, 0, station.y);
     if (station.kind === "desk") {
@@ -384,7 +480,7 @@ export class PaperStudio {
       seen.add(bot.id);
       let rig = this.bots.get(bot.id);
       if (!rig) {
-        rig = makeBot(bot);
+        rig = this.models ? this.makeLoadedBot(bot) : makeBot(bot);
         this.bots.set(bot.id, rig);
         this.scene.add(rig.root);
       }
@@ -393,6 +489,7 @@ export class PaperStudio {
     for (const [id, rig] of this.bots) {
       if (seen.has(id)) continue;
       this.scene.remove(rig.root);
+      this.disposeOwned(rig.root);
       this.bots.delete(id);
     }
     for (const [id, light] of this.lamps) {
@@ -405,6 +502,37 @@ export class PaperStudio {
     this.camera.position.set(this.look.x + 8.5, 8.2, this.look.z + 8.5);
     this.camera.lookAt(this.look);
     this.camera.updateProjectionMatrix();
+  }
+
+  private makeLoadedBot(bot: SimBot): BotRig {
+    const root = cloneModel(this.models!.bot);
+    tintCardstock(root, botColor(bot.look, bot.index));
+    root.scale.setScalar(1.85);
+    shadowize(root);
+    const carry = new THREE.Group();
+    const envelope = cloneModel(this.models!.envelope);
+    const scroll = cloneModel(this.models!.scroll);
+    envelope.position.set(0, 0.5, 0.22);
+    scroll.position.set(0, 0.5, 0.22);
+    carry.add(envelope, scroll);
+    carry.visible = false;
+    root.add(carry);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.34, 0.2),
+      new THREE.MeshBasicMaterial({ map: studioTextures().faceAwake, transparent: true }),
+    );
+    face.position.set(0, 0.92, 0.25);
+    root.add(face);
+    return {
+      root,
+      leftLeg: root.getObjectByName("legL") ?? root,
+      rightLeg: root.getObjectByName("legR") ?? root,
+      leftArm: root.getObjectByName("armL") ?? root,
+      rightArm: root.getObjectByName("armR") ?? root,
+      antenna: (root.getObjectByName("antennaTip") as THREE.Mesh) ?? face,
+      face,
+      carry,
+    };
   }
 
   private poseBot(rig: BotRig, bot: SimBot, time: number, paused: boolean) {
@@ -443,7 +571,7 @@ export class PaperStudio {
       .map((bot) => {
         const actor = sim.bots.find((item) => item.id === bot.id);
         if (!actor) return null;
-        return { botId: bot.id, world: new THREE.Vector3(actor.x + 0.7, 2.35, actor.y) };
+        return { botId: bot.id, world: new THREE.Vector3(actor.x, 2.55, actor.y) };
       })
       .filter((item): item is StudioAsk => Boolean(item));
   }
@@ -460,7 +588,58 @@ export class PaperStudio {
     this.renderer.render(this.scene, this.camera);
   }
 
+  stats() {
+    return {
+      calls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      geometries: this.renderer.info.memory.geometries,
+      textures: this.renderer.info.memory.textures,
+    };
+  }
+
+  private disposeOwned(object: THREE.Object3D) {
+    const sharedGeo = new Set<THREE.BufferGeometry>();
+    const sharedMat = new Set<THREE.Material>();
+    if (this.models) {
+      for (const model of Object.values(this.models) as THREE.Group[]) {
+        model.traverse((child: THREE.Object3D) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          sharedGeo.add(child.geometry);
+          const material = child.material;
+          if (Array.isArray(material)) material.forEach((item: THREE.Material) => sharedMat.add(item));
+          else if (material) sharedMat.add(material);
+        });
+      }
+    }
+    object.traverse((child: THREE.Object3D) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      if (child.geometry && !sharedGeo.has(child.geometry)) child.geometry.dispose();
+      const material = child.material;
+      const list = Array.isArray(material) ? material : material ? [material] : [];
+      for (const item of list) {
+        if (!sharedMat.has(item)) item.dispose();
+      }
+    });
+  }
+
   dispose() {
+    this.disposed = true;
+    this.disposeOwned(this.scene);
+    if (this.models) {
+      for (const model of Object.values(this.models) as THREE.Group[]) {
+        model.traverse((child: THREE.Object3D) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          child.geometry?.dispose();
+          const material = child.material;
+          if (Array.isArray(material)) material.forEach((item) => item.dispose());
+          else material?.dispose();
+        });
+      }
+    }
+    this.models = null;
+    releaseStudioModels();
+    this.envTarget?.dispose();
+    this.scene.environment = null;
     this.renderer.dispose();
   }
 }
