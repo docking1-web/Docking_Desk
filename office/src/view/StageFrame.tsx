@@ -238,7 +238,7 @@ export function StageFrame({
                 className="paper-ask paper-ask-scene"
                 role="group"
                 aria-label={item.question}
-                style={{ left: Math.max(8, item.x - 70), top: Math.max(8, item.y - 92) }}
+                style={{ left: Math.max(8, item.x + 18), top: Math.max(8, item.y - 78) }}
               >
                 <span className="paper-ask-who">{item.name} asks</span>
                 {item.choices.map((choice) => (

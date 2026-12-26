@@ -21,6 +21,7 @@ export interface SimBot {
   x: number;
   y: number;
   facing: 1 | -1;
+  yaw: number;
   pose: BotPose;
   path: Point[];
   pathI: number;
@@ -107,6 +108,7 @@ function blankBot(bot: BotSnapshot, index: number, x: number, y: number): SimBot
     x,
     y,
     facing: 1,
+    yaw: 0.7,
     pose: "stand",
     path: [],
     pathI: 0,
@@ -197,6 +199,7 @@ function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, t
       bot.x += (dx / dist) * step;
       bot.y += (dy / dist) * step;
       bot.facing = dx - dy >= 0 ? 1 : -1;
+      bot.yaw = Math.atan2(dx, dy);
       bot.pose = bot.carry ? "carry" : "walk";
       bot.bounce = Math.sin(time * 10 + bot.index) * 0.08;
       bot.seated = false;
