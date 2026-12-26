@@ -74,7 +74,29 @@ button, input { font: inherit; color: inherit; }
 }
 .app[data-theme="papercraft"] .stage-well,
 .app[data-theme="papercraft"] .stage {
-  background: #e0cdb9;
+  background: #ede2d0;
+}
+.app[data-theme="papercraft"] .scene-raster {
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.app[data-theme="papercraft"].view-full .stage,
+.app[data-theme="papercraft"].view-pop .stage,
+.app[data-theme="papercraft"].popout .stage {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: 0;
+}
+.app[data-theme="papercraft"].view-pop .stage,
+.app[data-theme="papercraft"].popout .stage,
+.app[data-theme="papercraft"].view-pop .stage-slot,
+.app[data-theme="papercraft"].popout .stage-slot {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
 }
 .app[data-theme="papercraft"] {
   --bg: #e0cdb9;
@@ -252,6 +274,19 @@ h2 {
 }
 
 .stage svg { display: block; width: 100%; height: 100%; }
+.stage canvas.paper-room { display: block; width: 100%; height: 100%; }
+.paper-fallback {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f3ead9;
+  color: #1c1814;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+}
 
 .stage.act-sleeping svg { filter: saturate(0.65) brightness(0.72); }
 .stage.act-idle svg { filter: saturate(0.8) brightness(0.88); }
@@ -929,7 +964,9 @@ h2 {
   display: flex;
   align-items: center;
   gap: 12px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 .strip-open {
   flex: 0 0 auto;
@@ -950,6 +987,29 @@ h2 {
   min-height: 44px;
   padding: 0 8px;
   border-radius: 0;
+}
+@media (max-width: 520px) {
+  .app.view-full .strip {
+    padding: 0 64px 0 8px;
+  }
+  .app.view-full .strip-open {
+    position: absolute;
+    right: 4px;
+    top: 0;
+  }
+  .app.view-full .strip-scroll {
+    margin-right: 0;
+    padding-right: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .app.view-full .strip .pill-meta {
+    display: none;
+  }
+  .app.view-full .strip .pill {
+    max-width: 148px;
+    overflow: hidden;
+  }
 }
 .app.view-full .stage-well {
   top: 88px;
@@ -982,21 +1042,24 @@ h2 {
 .app.popout .pill-meta {
   display: none;
 }
-.app.view-pop .strip-feed button,
-.app.popout .strip-feed button,
 .app.view-pop .motion-toggle,
 .app.popout .motion-toggle {
   min-width: 64px;
   min-height: 44px;
   padding: 0 8px;
+  flex: 0 0 auto;
+}
+.app.view-pop .strip-open,
+.app.popout .strip-open {
+  flex: 0 0 auto;
 }
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  max-width: 100%;
+  max-width: none;
   min-height: 28px;
   padding: 0 2px;
   white-space: nowrap;
@@ -1009,6 +1072,16 @@ h2 {
   letter-spacing: 0;
   text-transform: none;
   color: #f4f7fc;
+}
+.pill.need {
+  background: #ffc56a;
+  color: #1c1814;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.pill.need .pill-name,
+.pill.need .pill-meta {
+  color: #1c1814;
 }
 .pill-meta {
   flex: 1 1 auto;
@@ -1053,12 +1126,16 @@ h2 {
 }
 .app.view-pop .pill,
 .app.popout .pill {
-  flex: 0 1 auto;
-  max-width: 72px;
+  flex: 0 0 auto;
+  max-width: none;
 }
 .app.view-pop .pill.need,
 .app.popout .pill.need {
-  max-width: none;
+  max-width: 92px;
+}
+.app.view-pop .pill-meta,
+.app.popout .pill-meta {
+  display: none;
 }
 .app.view-pop .pill-name,
 .app.popout .pill-name {
@@ -1108,7 +1185,11 @@ h2 {
   color: #1a1204;
   border-color: #ffc56a;
 }
-.strip-open { padding: 0; }
+.strip-open { padding: 0; position: relative; z-index: 3; }
+@media (max-width: 520px) {
+  .app.view-full .strip-scroll { margin-right: 4px; }
+  .app.view-full .paper-ask-q { display: block; }
+}
 
 .ask-bubble {
   position: absolute;
@@ -1211,6 +1292,15 @@ h2 {
 .paper-ask .ask-yes span { background: #e7a27a; }
 .paper-ask .ask-no span { background: #c8beb6; }
 .paper-ask-who { display: none; }
+.paper-ask-q {
+  display: none;
+  margin: 0;
+  flex: 1 0 100%;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #1c1814;
+}
 .orb-hit {
   position: absolute;
   inset: 0;
@@ -1363,7 +1453,8 @@ h2 {
     max-width: calc(100% - 32px);
     flex-wrap: wrap;
   }
-  .app.view-full .paper-ask-who {
+  .app.view-full .paper-ask-who,
+  .app.view-full .paper-ask-q {
     display: block;
     flex: 1 0 100%;
     margin: 0 0 6px;
@@ -1377,9 +1468,16 @@ h2 {
 }
 
 @media (max-width: 520px) {
-  .glance { flex-wrap: nowrap; }
+  .glance { flex-wrap: wrap; }
   .glance .feed-status { display: none; }
-  .app.view-full .stage-well { top: 88px; }
+  .app.view-full .stage-well { top: 132px; }
+  .app.view-full .strip-scroll { gap: 8px; }
+  .app[data-theme="papercraft"].view-full .stage-well {
+    align-items: flex-start;
+  }
+  .app[data-theme="papercraft"].view-full .stage {
+    height: min(100%, calc(100cqw * 9 / 16 + 24px));
+  }
 }
 
 @media (max-width: 160px), (max-height: 160px) {
@@ -1422,6 +1520,15 @@ h2 {
     height: min(100%, calc(100cqw * 9 / 16));
     max-width: 100%;
     max-height: 100%;
+  }
+  .app[data-theme="papercraft"].view-pop .stage,
+  .app[data-theme="papercraft"].popout .stage,
+  .app[data-theme="papercraft"].view-pop .stage-slot,
+  .app[data-theme="papercraft"].popout .stage-slot {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
   }
 }
 
@@ -1469,6 +1576,7 @@ h2 {
   flex: 0 0 auto;
 }
 .feed-switch button,
+.bot-switch button,
 .motion-toggle {
   min-width: 44px;
   min-height: 44px;
@@ -1482,12 +1590,60 @@ h2 {
   font-size: 13px;
 }
 .feed-switch button[aria-pressed="true"],
+.bot-switch button[aria-pressed="true"],
 .motion-toggle[aria-pressed="true"] {
   background: #ffc56a;
   color: #1a1204;
   border-color: #ffc56a;
 }
 .motion-toggle { min-width: 84px; }
+.bot-switch {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.bot-switch button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.paper-ask-scene {
+  left: auto;
+  top: auto;
+  padding: 10px 12px 18px;
+}
+.paper-ask-scene button span {
+  min-width: 64px;
+  height: 44px;
+  font-size: 16px;
+}
+.ask-queue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 100%;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: #3a2a22;
+}
+.ask-queue button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #e7d9c4;
+  color: #1c1814;
+  cursor: pointer;
+}
+.app.view-pop .paper-ask-scene,
+.app.popout .paper-ask-scene {
+  padding: 8px 10px 14px;
+}
+.app.view-pop .paper-ask-scene button span,
+.app.popout .paper-ask-scene button span {
+  min-width: 52px;
+  height: 44px;
+  font-size: 14px;
+}
 .feed-status {
   margin: 0;
   flex: 1 1 auto;

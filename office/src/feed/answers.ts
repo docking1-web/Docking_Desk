@@ -1,6 +1,15 @@
 import { BOT_ANSWER_SCHEMA, type BotAnswer } from "../adapters/botStatusV1";
 
 const memory: BotAnswer[] = [];
+let answerUrl: string | undefined = typeof import.meta !== "undefined" ? import.meta.env?.VITE_ANSWER_URL : undefined;
+
+export function setAnswerUrl(url: string | undefined) {
+  answerUrl = url?.trim() || undefined;
+}
+
+export function getAnswerUrl(): string | undefined {
+  return answerUrl;
+}
 
 export function listAnswers(): BotAnswer[] {
   return memory.slice();
@@ -13,7 +22,7 @@ export function clearAnswers() {
 export function recordAnswer(input: Omit<BotAnswer, "schema">): BotAnswer {
   const row: BotAnswer = { schema: BOT_ANSWER_SCHEMA, ...input };
   memory.push(row);
-  const url = import.meta.env.VITE_ANSWER_URL;
+  const url = answerUrl || import.meta.env.VITE_ANSWER_URL;
   if (url) {
     void fetch(url, {
       method: "POST",

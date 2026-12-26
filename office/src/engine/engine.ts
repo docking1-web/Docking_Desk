@@ -117,6 +117,12 @@ export function createEngine(options: EngineOptions = {}) {
       emit();
     },
 
+    /** Replace the live snapshot while keeping answers from this screen. */
+    replaceFeed(next: readonly SceneEvent[], meta?: LoadMeta) {
+      const replies = events.filter((event) => event.origin === "viewer");
+      this.load([...next, ...replies], meta);
+    },
+
     /** Ingest one event from a file, a poll, or a future relay. Never throws. */
     push(raw: unknown): PushResult {
       seq += 1;

@@ -60,7 +60,8 @@ describe("bot-status.v1 parse", () => {
       error: "Status schema must be bot-status.v1",
     });
     expect(parseBotStatus(null).ok).toBe(false);
-    expect(parseBotStatus({ schema: "bot-status.v1", updated: SAMPLE.updated, bots: [] }).ok).toBe(false);
+    expect(parseBotStatus({ schema: "bot-status.v1", updated: SAMPLE.updated, bots: [] }).ok).toBe(true);
+    expect(parseBotStatus({ schema: "bot-status.v1", updated: SAMPLE.updated }).ok).toBe(false);
   });
 });
 
@@ -141,6 +142,21 @@ describe("status source and fallback", () => {
     expect(resolveStatusRequest("?status=https://example.test/status.json")).toEqual({
       kind: "url",
       url: "https://example.test/status.json",
+    });
+    expect(resolveStatusRequest("?status=bridge")).toEqual({
+      kind: "bridge",
+      url: "http://127.0.0.1:4177/status.json",
+      answerUrl: "http://127.0.0.1:4177/answer",
+    });
+    expect(resolveStatusRequest("?status=http://127.0.0.1:4177/status.json")).toEqual({
+      kind: "url",
+      url: "http://127.0.0.1:4177/status.json",
+      answerUrl: "http://127.0.0.1:4177/answer",
+    });
+    expect(resolveStatusRequest("?status=http://127.0.0.1:4177/status.json&answer=http://127.0.0.1:4177/custom")).toEqual({
+      kind: "url",
+      url: "http://127.0.0.1:4177/status.json",
+      answerUrl: "http://127.0.0.1:4177/custom",
     });
   });
 
