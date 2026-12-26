@@ -64,21 +64,22 @@ const SMALL_STATIONS: Station[] = [
   { id: "pin-a", kind: "pinboard", x: 826, y: 404, scale: 0.84, lampId: "lamp-pin", bay: "core" },
   { id: "shelf-a", kind: "shelf", x: 168, y: 428, scale: 0.72, bay: "core" },
   { id: "wait-a", kind: "wait", x: 308, y: 646, scale: 0.86, bay: "wait" },
-  { id: "rest-a", kind: "rest", x: 1006, y: 620, scale: 0.9, lampId: "lamp-rest", bay: "core" },
+  { id: "rest-a", kind: "rest", x: 1010, y: 614, scale: 0.86, lampId: "lamp-rest", bay: "core" },
   { id: "walk-c", kind: "walk", x: 612, y: 502, scale: 0.88, bay: "core" },
   { id: "pad-1", kind: "walk", x: 520, y: 548, bay: "core" },
   { id: "pad-2", kind: "walk", x: 742, y: 548, bay: "core" },
 ];
 
 const MEDIUM_STATIONS: Station[] = [
-  ...SMALL_STATIONS,
+  ...SMALL_STATIONS.filter((station) => station.id !== "rest-a"),
+  { id: "rest-a", kind: "rest", x: 978, y: 608, scale: 0.74, lampId: "lamp-rest", bay: "core" },
   { id: "wait-b", kind: "wait", x: 448, y: 658, scale: 0.74, bay: "wait" },
-  { id: "rest-b", kind: "rest", x: 1156, y: 598, scale: 0.68, lampId: "lamp-rest", bay: "rest" },
+  { id: "rest-b", kind: "rest", x: 1050, y: 618, scale: 0.74, lampId: "lamp-rest", bay: "rest" },
 ];
 
 const LARGE_STATIONS: Station[] = [
-  { id: "desk-a", kind: "desk", x: 232, y: 322, scale: 0.7, lampId: "lamp-desk", bay: "core" },
-  { id: "desk-b", kind: "desk", x: 376, y: 296, scale: 0.66, lampId: "lamp-desk-b", bay: "desk-wing" },
+  { id: "desk-a", kind: "desk", x: 236, y: 332, scale: 0.56, lampId: "lamp-desk", bay: "core" },
+  { id: "desk-b", kind: "desk", x: 446, y: 268, scale: 0.52, lampId: "lamp-desk-b", bay: "desk-wing" },
   { id: "shelf-b", kind: "shelf", x: 678, y: 250, scale: 0.6, bay: "archive" },
   { id: "pin-a", kind: "pinboard", x: 948, y: 360, scale: 0.68, lampId: "lamp-pin", bay: "plan-wing" },
   { id: "pin-b", kind: "pinboard", x: 1126, y: 404, scale: 0.64, lampId: "lamp-pin", bay: "plan-wing" },
@@ -88,9 +89,9 @@ const LARGE_STATIONS: Station[] = [
   { id: "walk-d", kind: "walk", x: 804, y: 502, scale: 0.68, bay: "walkway" },
   { id: "wait-a", kind: "wait", x: 368, y: 642, scale: 0.78, bay: "wait" },
   { id: "wait-b", kind: "wait", x: 500, y: 658, scale: 0.68, bay: "wait" },
-  { id: "rest-a", kind: "rest", x: 992, y: 614, scale: 0.74, lampId: "lamp-rest", bay: "rest" },
-  { id: "rest-b", kind: "rest", x: 1146, y: 626, scale: 0.62, lampId: "lamp-rest", bay: "rest" },
-  { id: "rest-c", kind: "rest", x: 860, y: 638, scale: 0.58, lampId: "lamp-rest", bay: "rest" },
+  { id: "rest-a", kind: "rest", x: 922, y: 582, scale: 0.56, lampId: "lamp-rest", bay: "rest" },
+  { id: "rest-b", kind: "rest", x: 984, y: 606, scale: 0.56, lampId: "lamp-rest", bay: "rest" },
+  { id: "rest-c", kind: "rest", x: 1050, y: 638, scale: 0.56, lampId: "lamp-rest", bay: "rest" },
   { id: "pad-1", kind: "walk", x: 540, y: 560, bay: "walkway" },
   { id: "pad-2", kind: "walk", x: 860, y: 540, bay: "walkway" },
   { id: "pad-3", kind: "walk", x: 560, y: 620, bay: "walkway" },

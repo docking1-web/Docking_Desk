@@ -12,10 +12,11 @@ export interface AskAnchor {
   choices: Array<{ id: string; label: string }>;
   x: number;
   y: number;
+  /** Screen-space head used to keep the prompt beside its own bot. */
+  headX?: number;
+  headY?: number;
 }
 
-const ASK_W = 196;
-const ASK_H = 96;
 const ASK_W_NARROW = 280;
 const ASK_H_NARROW = 148;
 
@@ -25,7 +26,7 @@ function overlaps(ax: number, ay: number, aw: number, ah: number, bx: number, by
 
 function askSize(width: number): { w: number; h: number } {
   if (width <= 520) return { w: Math.min(ASK_W_NARROW, width - 16), h: ASK_H_NARROW };
-  return { w: ASK_W, h: ASK_H };
+  return { w: 176, h: 96 };
 }
 
 function clampAsk(ask: AskAnchor, width: number, height: number, size: { w: number; h: number }): AskAnchor {
@@ -46,49 +47,81 @@ function hitsAny(
   return faces.some((face) => overlaps(ask.x, ask.y, size.w, size.h, face.x, face.y, face.w, face.h));
 }
 
+function nearOwnBot(
+  ask: AskAnchor,
+  size: { w: number; h: number },
+  body?: { x: number; y: number; w: number; h: number },
+): boolean {
+  const headX = ask.headX ?? ask.x + size.w / 2;
+  const headY = ask.headY ?? ask.y + size.h;
+  const target = body ?? { x: headX - 8, y: headY - 8, w: 16, h: 16 };
+  const dx = ask.x + size.w < target.x ? target.x - (ask.x + size.w) : target.x + target.w < ask.x ? ask.x - (target.x + target.w) : 0;
+  const dy = ask.y + size.h < target.y ? target.y - (ask.y + size.h) : target.y + target.h < ask.y ? ask.y - (target.y + target.h) : 0;
+  return Math.hypot(dx, dy) <= 28;
+}
+
 function separateAsks(
   asks: AskAnchor[],
   width: number,
   height: number,
-  faces: Array<{ x: number; y: number; w: number; h: number }>,
+  bodies: Array<{ id: string; x: number; y: number; w: number; h: number }>,
 ): AskAnchor[] {
   const size = askSize(width);
   const placed: AskAnchor[] = [];
   const ordered = [...asks].sort((a, b) => a.x - b.x || a.y - b.y);
   for (const source of ordered) {
+    const headX = source.headX ?? source.x + size.w / 2;
+    const headY = source.headY ?? source.y + size.h;
+    const body = bodies.find((item) => item.id === source.botId);
+    const faces = bodies.map((item) => ({
+      ...item,
+      h: Math.max(28, item.h * 0.42),
+    }));
+    const ownFace = faces.find((item) => item.id === source.botId);
+    const otherFaces = faces.filter((item) => item.id !== source.botId);
+    const preferRight = headX < width * 0.55;
+    const side = preferRight ? 1 : -1;
+    const bodyLeft = body ? body.x : headX - 28;
+    const bodyRight = body ? body.x + body.w : headX + 28;
     const candidates = [
-      { x: source.x, y: source.y },
-      { x: source.x, y: source.y - size.h - 12 },
-      { x: source.x - size.w - 16, y: source.y },
-      { x: source.x + size.w + 16, y: source.y },
-      { x: source.x - size.w / 2, y: source.y - size.h - 18 },
-      { x: source.x + 18, y: source.y - size.h - 12 },
-      { x: source.x - size.w - 18, y: source.y - size.h - 12 },
-      { x: source.x, y: source.y - size.h * 2 - 16 },
-      { x: 8, y: 8 },
-      { x: width - size.w - 8, y: 8 },
-      { x: 8, y: Math.max(8, height * 0.42) },
-      { x: width - size.w - 8, y: Math.max(8, height * 0.42) },
+      { x: headX - size.w / 2, y: headY - size.h - 8 },
+      { x: bodyRight + 10, y: headY - size.h * 0.15 },
+      { x: bodyLeft - size.w - 10, y: headY - size.h * 0.15 },
+      { x: headX - size.w / 2 + side * 22, y: headY - size.h - 8 },
+      { x: headX - size.w / 2 - side * 22, y: headY - size.h - 8 },
+      { x: bodyRight + 10, y: headY - size.h - 4 },
+      { x: bodyLeft - size.w - 10, y: headY - size.h - 4 },
+      { x: headX + (preferRight ? 8 : -size.w - 8), y: headY - size.h * 0.55 },
+      { x: headX + (preferRight ? -size.w - 8 : 8), y: headY - size.h * 0.55 },
     ];
-    let chosen = clampAsk({ ...source }, width, height, size);
+    const coversFace = (ask: AskAnchor) =>
+      Boolean(ownFace && overlaps(ask.x, ask.y, size.w, size.h, ownFace.x, ownFace.y, ownFace.w, ownFace.h)) ||
+      otherFaces.some((face) => overlaps(ask.x, ask.y, size.w, size.h, face.x, face.y, face.w, face.h));
+    let chosen = clampAsk({ ...source, x: headX - size.w / 2, y: headY - size.h - 8 }, width, height, size);
     let found = false;
     for (const candidate of candidates) {
       const next = clampAsk({ ...source, ...candidate }, width, height, size);
-      if (!hitsAny(next, placed, faces, size)) {
+      if (!nearOwnBot(next, size, body)) continue;
+      if (coversFace(next)) continue;
+      if (!hitsAny(next, placed, otherFaces, size)) {
         chosen = next;
         found = true;
         break;
       }
     }
     if (!found) {
-      for (let y = 8; y <= height - size.h - 8 && !found; y += 18) {
-        for (let x = 8; x <= width - size.w - 8; x += 18) {
-          const next = clampAsk({ ...source, x, y }, width, height, size);
-          if (!hitsAny(next, placed, faces, size)) {
-            chosen = next;
-            found = true;
-            break;
-          }
+      // Stay beside this bot. Prefer a free face, even if the prompt sits close to a neighbor.
+      let bestScore = Infinity;
+      for (const candidate of candidates) {
+        const next = clampAsk({ ...source, ...candidate }, width, height, size);
+        if (!nearOwnBot(next, size, body)) continue;
+        const overlapPrompt = placed.some((other) => overlaps(next.x, next.y, size.w, size.h, other.x, other.y, size.w, size.h));
+        const overlapFace = coversFace(next);
+        const dist = (next.x + size.w / 2 - headX) ** 2 + (next.y + size.h / 2 - headY) ** 2;
+        const score = dist + (overlapPrompt ? 8000 : 0) + (overlapFace ? 40000 : 0);
+        if (score < bestScore) {
+          bestScore = score;
+          chosen = next;
         }
       }
     }
@@ -181,13 +214,14 @@ export function RoomCanvas({
         if (fpsRef.current.frames % 30 === 0) canvas.dataset.paintMs = (performance.now() - paintStart).toFixed(2);
         const fit = fitStudio(width, height);
         const asks: AskAnchor[] = [];
-        const faces: Array<{ x: number; y: number; w: number; h: number }> = [];
+        const bodies: Array<{ id: string; x: number; y: number; w: number; h: number }> = [];
         for (const actor of sim.bots) {
           const scale = scaleForBot(sim.layout, actor);
-          const face = studioToScreen(fit, actor.x, actor.y - 214 * scale);
-          const fw = 108 * scale * fit.scale;
-          const fh = 92 * scale * fit.scale;
-          faces.push({ x: face.x - fw / 2, y: face.y - fh / 2, w: fw, h: fh });
+          const tall = actor.pose === "sit" || actor.seated ? 298 : 312;
+          const feet = studioToScreen(fit, actor.x, actor.y);
+          const bw = 168 * scale * fit.scale;
+          const bh = tall * scale * fit.scale;
+          bodies.push({ id: actor.id, x: feet.x - bw / 2, y: feet.y - bh, w: bw, h: bh });
         }
         const prompt = askSize(width);
         for (const bot of liveBots) {
@@ -195,19 +229,20 @@ export function RoomCanvas({
           const actor = sim.bots.find((item) => item.id === bot.id);
           if (!actor) continue;
           const scale = scaleForBot(sim.layout, actor);
-          const head = studioToScreen(fit, actor.x, actor.y - 268 * scale);
-          const side = 78 * scale * fit.scale;
-          const preferRight = actor.x < sim.layout.cols * 0.55;
+          const tall = actor.pose === "sit" || actor.seated ? 292 : 306;
+          const head = studioToScreen(fit, actor.x, actor.y - tall * scale);
           asks.push({
             botId: bot.id,
             name: bot.name || bot.id,
             question: bot.ask.question,
             choices: bot.ask.choices,
-            x: preferRight ? head.x + side : head.x - side - prompt.w,
-            y: head.y - prompt.h - 10,
+            x: head.x - prompt.w / 2,
+            y: head.y - prompt.h - 6,
+            headX: head.x,
+            headY: head.y,
           });
         }
-        publishAsks(separateAsks(asks, width, height, faces));
+        publishAsks(separateAsks(asks, width, height, bodies));
         if (fpsRef.current.frames % 15 === 0) {
           canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
           canvas.dataset.poses = sim.bots.map((bot) => `${bot.id}:${bot.x.toFixed(0)},${bot.y.toFixed(0)}`).join("|");

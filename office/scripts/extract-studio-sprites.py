@@ -128,99 +128,281 @@ def trim(im: Image.Image, pad: int = 4) -> Image.Image:
     return im.crop((l, t, r, b))
 
 
-def is_dark(r: int, g: int, b: int) -> bool:
-    return max(r, g, b) < 78
+def is_visor(r: int, g: int, b: int) -> bool:
+    # Charcoal visor interior, including JPEG-softened edges around #2b3036.
+    # Source visor pixels reach a max channel near 108; body shading stays outside the filled screen.
+    return max(r, g, b) < 112 and max(r, g, b) - min(r, g, b) < 40
 
 
-def is_eye_or_paper(r: int, g: int, b: int) -> bool:
+def is_cream(r: int, g: int, b: int) -> bool:
+    _h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    return s < 0.30 and v > 0.76 and r + 4 >= g and r > b + 4
+
+
+def is_kraft(r: int, g: int, b: int) -> bool:
     h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-    # Bright cream eyes, smile, and the paper scroll. Cool pastel highlights stay tintable.
-    if s < 0.22 and v > 0.88 and b <= r + 8:
-        return True
-    # Kraft envelope: yellow-tan paper, greener than rose or coral suit panels.
-    if 0.07 <= h <= 0.13 and 0.18 <= s <= 0.40 and 0.68 <= v <= 0.90 and g > r * 0.78 and r > b + 18:
-        return True
-    # Pale scroll paper: warm, light, and closer to cream than the suit.
-    if s < 0.28 and v > 0.78 and r > b + 12 and g > b + 4 and abs(r - g) < 36:
-        return True
-    return False
+    return 0.05 <= h <= 0.15 and 0.12 <= s <= 0.52 and 0.55 <= v <= 0.96 and r > b + 12 and g > b + 4
 
 
-def is_protected(r: int, g: int, b: int, a: int) -> bool:
-    if a < 8:
-        return True
-    if is_dark(r, g, b):
-        return True
-    return is_eye_or_paper(r, g, b)
+def is_scroll(r: int, g: int, b: int) -> bool:
+    _h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    return s < 0.24 and v > 0.78 and r > b + 6 and g + 2 >= b
 
 
-def body_stats(im: Image.Image) -> tuple[float, float, tuple[int, int, int]]:
-    px = im.load()
-    hues: list[float] = []
-    sats: list[float] = []
-    samples: list[tuple[int, int, int]] = []
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a < 220 or is_protected(r, g, b, a):
+def components_above(flags: list[list[bool]], min_size: int) -> list[list[bool]]:
+    h = len(flags)
+    w = len(flags[0]) if h else 0
+    seen = [[False] * w for _ in range(h)]
+    out = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            if not flags[y][x] or seen[y][x]:
                 continue
-            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            if 0.32 < v < 0.88:
-                samples.append((r, g, b))
-                sats.append(s)
-                if s >= 0.10:
-                    hues.append(h)
-    if not samples:
-        return 0.05, 0.35, (196, 150, 140)
-    samples.sort(key=lambda c: c[0] + c[1] + c[2])
-    sats.sort()
-    hue = 0.05
-    if hues:
-        hues.sort()
-        hue = hues[len(hues) // 2]
-    return hue, sats[len(sats) // 2], samples[len(samples) // 2]
+            stack = [(x, y)]
+            seen[y][x] = True
+            pts: list[tuple[int, int]] = []
+            while stack:
+                cx, cy = stack.pop()
+                pts.append((cx, cy))
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and flags[ny][nx] and not seen[ny][nx]:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            if len(pts) >= min_size:
+                for px, py in pts:
+                    out[py][px] = True
+    return out
 
 
-def tint(im: Image.Image, target: tuple[int, int, int]) -> Image.Image:
-    src_h, src_s, (br, bg, bb) = body_stats(im)
-    _bh, _bs, bv = colorsys.rgb_to_hsv(br / 255, bg / 255, bb / 255)
-    th, ts, tv = colorsys.rgb_to_hsv(target[0] / 255, target[1] / 255, target[2] / 255)
+def largest_component(flags: list[list[bool]]) -> list[list[bool]]:
+    h = len(flags)
+    w = len(flags[0]) if h else 0
+    seen = [[False] * w for _ in range(h)]
+    best: list[tuple[int, int]] = []
+    for y in range(h):
+        for x in range(w):
+            if not flags[y][x] or seen[y][x]:
+                continue
+            stack = [(x, y)]
+            seen[y][x] = True
+            pts: list[tuple[int, int]] = []
+            while stack:
+                cx, cy = stack.pop()
+                pts.append((cx, cy))
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and flags[ny][nx] and not seen[ny][nx]:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+            if len(pts) > len(best):
+                best = pts
+    out = [[False] * w for _ in range(h)]
+    for x, y in best:
+        out[y][x] = True
+    return out
+
+
+def dilate(flags: list[list[bool]], radius: int) -> list[list[bool]]:
+    h = len(flags)
+    w = len(flags[0]) if h else 0
+    out = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            if not flags[y][x]:
+                continue
+            for ny in range(max(0, y - radius), min(h, y + radius + 1)):
+                for nx in range(max(0, x - radius), min(w, x + radius + 1)):
+                    out[ny][nx] = True
+    return out
+
+
+def fill_holes(flags: list[list[bool]]) -> list[list[bool]]:
+    """Fill interior holes so eyes and the smile stay inside the visor screen."""
+    h = len(flags)
+    w = len(flags[0]) if h else 0
+    if not h or not w:
+        return flags
+    outside = [[False] * w for _ in range(h)]
+    stack: list[tuple[int, int]] = []
+    for x in range(w):
+        stack.append((x, 0))
+        stack.append((x, h - 1))
+    for y in range(h):
+        stack.append((0, y))
+        stack.append((w - 1, y))
+    while stack:
+        x, y = stack.pop()
+        if x < 0 or y < 0 or x >= w or y >= h or outside[y][x] or flags[y][x]:
+            continue
+        outside[y][x] = True
+        stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    filled = [row[:] for row in flags]
+    for y in range(h):
+        for x in range(w):
+            if not outside[y][x]:
+                filled[y][x] = True
+    return filled
+
+
+def visor_mask(im: Image.Image) -> list[list[bool]]:
+    """Protect the charcoal screen plus the eyes and smile enclosed by it."""
+    px = im.load()
+    w, h = im.size
+    flags = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a >= 8 and is_visor(r, g, b):
+                flags[y][x] = True
+    # The screen is the dark region in the head. Drop isolated body-shadow specks.
+    head = [[False] * w for _ in range(h)]
+    head_limit = int(h * 0.62)
+    for y in range(head_limit):
+        for x in range(w):
+            head[y][x] = flags[y][x]
+    screen = largest_component(head)
+    if not any(any(row) for row in screen):
+        screen = largest_component(flags)
+    # Fill the screen so the eyes and smile stay protected. Leave the body-colored rim free to tint.
+    return fill_holes(screen)
+
+
+def paper_mask(im: Image.Image, pose: str) -> list[list[bool]]:
+    """Keep the kraft envelope or rolled scroll, including shaded folds, and leave the body free to tint."""
+    px = im.load()
+    w, h = im.size
+    flags = [[False] * w for _ in range(h)]
+    if pose not in ("walk-right", "walk-left"):
+        return flags
+
+    if pose == "walk-right":
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                # Envelope sits in the right hand. Keep the blue arms out of the kraft test.
+                if a >= 8 and x >= int(w * 0.52) and y >= int(h * 0.40) and is_kraft(r, g, b):
+                    flags[y][x] = True
+        # Bridge the dark flap crease, then keep the envelope body and flap together.
+        bridged = components_above(dilate(flags, 4), 180)
+        envelope = [[False] * w for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                if not bridged[y][x]:
+                    continue
+                r, g, b, a = px[x, y]
+                if a >= 8 and (is_kraft(r, g, b) or flags[y][x]):
+                    envelope[y][x] = True
+        filled = fill_holes(envelope)
+        for y in range(h):
+            for x in range(w):
+                if not filled[y][x]:
+                    continue
+                r, g, b, a = px[x, y]
+                if a < 8 or x < int(w * 0.50) or y < int(h * 0.38):
+                    filled[y][x] = False
+                    continue
+                # Interior folds can be darker than the kraft test; keep them if they stay warm paper.
+                if not is_kraft(r, g, b) and not (r > b + 8 and g > b and r > 90 and b < 190):
+                    filled[y][x] = False
+        return filled
+
+    # Scroll is the cream roll in the left hand. Grow only through low-saturation
+    # paper so the tinted arm and hand stay free of the original body hue.
+    seeds = [[False] * w for _ in range(h)]
+    x_limit = int(w * 0.32)
+    y0, y1 = int(h * 0.48), int(h * 0.66)
+    for y in range(y0, min(h, y1)):
+        for x in range(min(w, x_limit)):
+            r, g, b, a = px[x, y]
+            if a >= 8 and is_scroll(r, g, b):
+                seeds[y][x] = True
+    scroll = dilate(seeds, 1)
+    changed = True
+    while changed:
+        changed = False
+        for y in range(y0, min(h, y1)):
+            for x in range(min(w, x_limit)):
+                if scroll[y][x]:
+                    continue
+                r, g, b, a = px[x, y]
+                if a < 8:
+                    continue
+                if not any(
+                    0 <= nx < w and 0 <= ny < h and scroll[ny][nx]
+                    for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+                ):
+                    continue
+                _hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                paper = is_scroll(r, g, b) or is_cream(r, g, b) or (s < 0.26 and v > 0.64 and r > b + 4)
+                if paper:
+                    scroll[y][x] = True
+                    changed = True
+    # Drop any body-colored pixels the seed dilation may have touched.
+    for y in range(h):
+        for x in range(w):
+            if not scroll[y][x]:
+                continue
+            r, g, b, a = px[x, y]
+            hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            body = s > 0.28 and v < 0.92 and not (0.06 <= hh <= 0.16)
+            if a < 8 or s > 0.30 or v < 0.55 or body or x > int(w * 0.30):
+                scroll[y][x] = False
+    return scroll
+
+
+def protection_mask(im: Image.Image, pose: str) -> list[list[bool]]:
+    px = im.load()
+    w, h = im.size
+    visor = visor_mask(im)
+    paper = paper_mask(im, pose)
+    mask = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a < 8 or visor[y][x] or paper[y][x]:
+                mask[y][x] = True
+    return mask
+
+
+def tint(im: Image.Image, target: tuple[int, int, int], pose: str) -> Image.Image:
+    th, ts, _tv = colorsys.rgb_to_hsv(target[0] / 255, target[1] / 255, target[2] / 255)
+    sat = min(0.56, max(0.18, ts))
+    protected = protection_mask(im, pose)
     out = im.copy()
     px = out.load()
+    src = im.load()
     for y in range(out.height):
         for x in range(out.width):
-            r, g, b, a = px[x, y]
-            if a < 12 or is_protected(r, g, b, a):
+            r, g, b, a = src[x, y]
+            if a < 8 or protected[y][x]:
                 continue
-            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            dist = abs(r - br) + abs(g - bg) + abs(b - bb)
-            if src_s >= 0.12:
-                dh = min(abs(h - src_h), 1 - abs(h - src_h))
-                if (dh > 0.14 and dist > 86) or s < 0.07:
-                    continue
-            elif dist > 78 or v > 0.90:
-                continue
-            shade = v / max(bv, 0.05)
-            ns = min(0.58, max(0.20, ts))
-            nv = min(0.94, max(0.30, tv * shade))
-            nr, ng, nb = colorsys.hsv_to_rgb(th, ns, nv)
+            # Neutral luminance first, then one pastel hue and saturation for the whole body.
+            lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+            nv = min(0.96, max(0.18, lum))
+            nr, ng, nb = colorsys.hsv_to_rgb(th, sat, nv)
             px[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
-    # Pull tinted body color into the soft edge so the old source hue cannot fringe.
-    src = out.copy()
-    sp = src.load()
-    for y in range(out.height):
-        for x in range(out.width):
+    # Recolor every silhouette edge from the tinted interior so light fringe cannot halo.
+    painted = out.copy()
+    sp = painted.load()
+    w, h = out.size
+    for y in range(h):
+        for x in range(w):
             r, g, b, a = sp[x, y]
-            if a < 8 or a >= 250:
+            if a < 8 or protected[y][x]:
                 continue
-            if is_dark(r, g, b):
+            edge = a < 250
+            if not edge:
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if not (0 <= nx < w and 0 <= ny < h) or sp[nx, ny][3] < 8:
+                        edge = True
+                        break
+            if not edge:
                 continue
             best = None
-            for rad in range(1, 4):
-                for ny in range(max(0, y - rad), min(out.height, y + rad + 1)):
-                    for nx in range(max(0, x - rad), min(out.width, x + rad + 1)):
+            for rad in range(1, 5):
+                for ny in range(max(0, y - rad), min(h, y + rad + 1)):
+                    for nx in range(max(0, x - rad), min(w, x + rad + 1)):
                         rr, gg, bb, aa = sp[nx, ny]
-                        if aa >= 250 and not is_protected(rr, gg, bb, aa):
+                        if aa >= 250 and not protected[ny][nx]:
                             best = (rr, gg, bb)
                             break
                     if best:
@@ -229,6 +411,8 @@ def tint(im: Image.Image, target: tuple[int, int, int]) -> Image.Image:
                     break
             if best:
                 px[x, y] = (best[0], best[1], best[2], a)
+            elif a < 180:
+                px[x, y] = (0, 0, 0, 0)
     return out
 
 
@@ -280,44 +464,113 @@ def main() -> None:
             [(496, 248), (500, 210), (528, 200), (546, 216), (540, 250)],
         ],
     ).save(OUT / "desk-compact.webp", "WEBP", quality=90, method=6)
-    desk_overlay(
+    # Foreground cutouts hug the wooden tops and the props that must cover a seated bot.
+    # Legs, floor, and the dark cavity under each desk stay out of the mask.
+    expanded_desk = desk_overlay(
         expanded,
         [
             [
-                (86, 318),
-                (108, 278),
-                (156, 258),
-                (214, 256),
-                (262, 270),
-                (292, 300),
-                (286, 358),
-                (214, 382),
-                (118, 376),
-                (82, 346),
+                (150, 334), (148, 326), (160, 320), (180, 316), (202, 310),
+                (224, 304), (246, 296), (266, 288), (286, 284), (306, 284),
+                (320, 288), (328, 296), (326, 306), (314, 316), (296, 326),
+                (270, 336), (242, 344), (212, 348), (182, 346), (162, 344),
+                (152, 340),
             ],
-            [(248, 268), (256, 214), (278, 196), (304, 214), (298, 268)],
-            [(292, 250), (300, 214), (328, 208), (342, 228), (332, 258)],
             [
-                (332, 286),
-                (358, 246),
-                (404, 226),
-                (456, 224),
-                (508, 244),
-                (532, 278),
-                (526, 348),
-                (448, 360),
-                (354, 354),
-                (326, 322),
+                (134, 318), (132, 292), (134, 276), (142, 268), (154, 268),
+                (164, 278), (168, 294), (166, 314), (158, 324), (146, 326),
+                (136, 322),
             ],
-            [(392, 228), (408, 196), (468, 192), (486, 228), (470, 248), (410, 246)],
+            [
+                (274, 294), (272, 270), (276, 250), (284, 236), (296, 228),
+                (310, 230), (318, 244), (318, 258), (310, 272), (304, 284),
+                (308, 294), (286, 296), (278, 292),
+            ],
+            [
+                (322, 282), (320, 250), (326, 236), (336, 230), (348, 234),
+                (352, 248), (348, 278), (338, 286), (326, 284),
+            ],
+            [
+                (376, 274), (374, 266), (388, 258), (414, 250), (444, 242),
+                (476, 236), (496, 238), (500, 246), (496, 256), (480, 264),
+                (452, 272), (418, 280), (390, 282), (378, 276),
+            ],
+            [
+                (408, 252), (414, 238), (434, 226), (450, 214), (470, 208),
+                (488, 212), (494, 222), (488, 236), (470, 246), (446, 254),
+                (422, 258), (410, 254),
+            ],
+            [(378, 264), (394, 256), (420, 258), (416, 272), (386, 274)],
         ],
-    ).save(OUT / "desk-expanded.webp", "WEBP", quality=90, method=6)
+    )
+    ep = expanded_desk.load()
+    rp = expanded.load()
+
+    def lip_y(x: int, points: list[tuple[int, int]]) -> float:
+        if x <= points[0][0]:
+            return float(points[0][1])
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            if x0 <= x <= x1:
+                t = (x - x0) / max(1, x1 - x0)
+                return y0 + (y1 - y0) * t
+        return float(points[-1][1])
+
+    desk1_lip = [(150, 340), (170, 348), (184, 344), (192, 338), (202, 345), (214, 350), (242, 344), (270, 336), (296, 326), (318, 318), (328, 308)]
+    desk2_lip = [(376, 276), (390, 282), (418, 282), (452, 274), (486, 266), (500, 258)]
+
+    def is_wood(r: int, g: int, b: int) -> bool:
+        return r > 148 and r > b + 16 and g > b + 2
+
+    def is_paper(r: int, g: int, b: int) -> bool:
+        return r > 200 and g > 180 and b > 145
+
+    def keep_prop(x: int, y: int, r: int, g: int, b: int) -> bool:
+        mx = max(r, g, b)
+        # Monitor: dark bezel and pale stand only.
+        if 132 <= x <= 168 and 266 <= y <= 326:
+            return mx < 120 or is_paper(r, g, b) or (r > 170 and g > 160 and b > 145)
+        # Desk lamp: warm shade, stem, and base.
+        if 276 <= x <= 316 and 228 <= y <= 296:
+            return r > 150 and g > 110 and r > b + 8
+        # Pencil cup and pencils, without the wall behind them.
+        if 322 <= x <= 350 and 232 <= y <= 284:
+            return is_wood(r, g, b) or (mx < 170 and r > 70 and r > b)
+        # Laptop lid, keyboard, and pale base only. Olive wall and under-desk shadow stay out.
+        if 408 <= x <= 502 and 208 <= y <= 266:
+            pale = r > 155 and g > 115 and r > b + 10
+            return is_wood(r, g, b) or is_paper(r, g, b) or pale
+        # Paper on desk 2.
+        if 378 <= x <= 420 and 256 <= y <= 274:
+            return is_paper(r, g, b) or is_wood(r, g, b)
+        return False
+
+    for y in range(expanded_desk.height):
+        for x in range(expanded_desk.width):
+            r, g, b, a = ep[x, y]
+            if a < 8:
+                continue
+            sr, sg, sb = rp[x, y]
+            mx = max(sr, sg, sb)
+            if x <= 332 and y > lip_y(x, desk1_lip):
+                ep[x, y] = (0, 0, 0, 0)
+                continue
+            if 370 <= x <= 510 and y > lip_y(x, desk2_lip):
+                ep[x, y] = (0, 0, 0, 0)
+                continue
+            if keep_prop(x, y, sr, sg, sb):
+                continue
+            # Wooden tops only. Dark wall, plant shadow, and floor stay out.
+            if is_wood(sr, sg, sb) or is_paper(sr, sg, sb):
+                if x <= 332 or 370 <= x <= 502:
+                    continue
+            ep[x, y] = (0, 0, 0, 0)
+    expanded_desk.save(OUT / "desk-expanded.webp", "WEBP", quality=90, method=6)
 
     sheet = Image.open(SRC / "bot-poses-studio-sheet.jpg").convert("RGB")
     for pose, box in POSES:
         sprite = extract_pose(sheet, box)
         for role, color in ROLES.items():
-            tinted = tint(sprite, color)
+            tinted = tint(sprite, color, pose)
             tinted.save(OUT / f"{role}-{pose}.webp", "WEBP", quality=90, method=6)
         print(f"extracted {pose} {sprite.size}")
 

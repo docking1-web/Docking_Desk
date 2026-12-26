@@ -324,8 +324,9 @@ function ensureBackdrop(assets: Loaded, fit: ViewFit, dpr: number, cssW: number,
   }
   paintLayer(room, fit, dpr, assets.compact, assets.expanded, step, "#f3ead9");
   paintLayer(desk, fit, dpr, assets.deskCompact, assets.deskExpanded, step, null);
-  const deskBox = backdrop?.deskBox && backdrop.room.width === bw && backdrop.room.height === bh ? backdrop.deskBox : opaqueBox(desk);
-  backdrop = { key, room, desk, deskBox };
+  // Compact and expanded desk cutouts occupy different bounds. Recompute whenever
+  // the cached layer key changes so the expanded desks are not clipped to the compact box.
+  backdrop = { key, room, desk, deskBox: opaqueBox(desk) };
   return backdrop;
 }
 
