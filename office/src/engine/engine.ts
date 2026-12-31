@@ -54,9 +54,11 @@ export function createEngine(options: EngineOptions = {}) {
   const ids = new Set<string>();
   let seq = 0;
   let stopped = true;
+  let motionPaused = false;
   let frameHost: Window | null = null;
   let frameId = 0;
   let loop: (() => void) | null = null;
+  let motionQuery: MediaQueryList | null = null;
   const listeners = new Set<(snapshot: EngineSnapshot) => void>();
 
   function virtualEpoch(minute: number): number {
@@ -99,9 +101,26 @@ export function createEngine(options: EngineOptions = {}) {
     return window;
   }
 
+  function reducedMotion(): boolean {
+    if (typeof matchMedia !== "function") return false;
+    return matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function halted(): boolean {
+    if (motionPaused || reducedMotion()) return true;
+    if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) return true;
+    return false;
+  }
+
+  function cancelFrame() {
+    if (!frameId) return;
+    frameWindow()?.cancelAnimationFrame(frameId);
+    frameId = 0;
+  }
+
   function schedule() {
     const host = frameWindow();
-    if (!host || !loop || stopped) return;
+    if (!host || !loop || stopped || halted() || frameId) return;
     frameId = host.requestAnimationFrame(loop);
   }
 
@@ -220,23 +239,38 @@ export function createEngine(options: EngineOptions = {}) {
       if (typeof requestAnimationFrame !== "function") return () => {};
       stopped = false;
       loop = () => {
-        if (stopped) return;
-        if (document.hidden) return;
+        frameId = 0;
+        if (stopped || halted()) return;
         if (clock.tickAt(performance.now())) emit();
         schedule();
       };
       schedule();
       const onVisible = () => {
-        if (document.visibilityState !== "visible" || stopped || !loop) return;
+        if (stopped || !loop) return;
+        if (halted()) {
+          cancelFrame();
+          return;
+        }
         if (clock.tickAt(performance.now())) emit();
         schedule();
       };
+      const onMotion = () => {
+        if (stopped || !loop) return;
+        if (halted()) cancelFrame();
+        else schedule();
+      };
       document.addEventListener("visibilitychange", onVisible);
+      if (typeof matchMedia === "function") {
+        motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+        motionQuery.addEventListener("change", onMotion);
+      }
       return () => {
         stopped = true;
         loop = null;
-        frameWindow()?.cancelAnimationFrame(frameId);
+        cancelFrame();
         document.removeEventListener("visibilitychange", onVisible);
+        motionQuery?.removeEventListener("change", onMotion);
+        motionQuery = null;
       };
     },
 
@@ -249,7 +283,15 @@ export function createEngine(options: EngineOptions = {}) {
       frameHost = next && next.closed ? null : next;
       if (stopped || !loop) return;
       previous?.cancelAnimationFrame(frameId);
+      frameId = 0;
       schedule();
+    },
+
+    /** Halt the playback rAF loop while the scene is paused. */
+    setMotionPaused(next: boolean) {
+      motionPaused = next;
+      if (halted()) cancelFrame();
+      else schedule();
     },
   };
 }

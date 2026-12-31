@@ -7,7 +7,7 @@ const RULES = [
   "A break is dropped when the close that triggered it is more than 90 minutes old.",
   "At most one break post goes out in a day.",
   "The desk holds if @docking posted in the last 45 minutes.",
-  "A line never names a level price the market has already traded through.",
+  "A note never repeats a checklist item that is already closed.",
   "Special alerts are capped at two a day, scanned near 10:15 AM and 2:15 PM ET.",
   "Every post is a draft until a person approves it. This page cannot approve or send.",
 ];
@@ -31,23 +31,23 @@ export function SidePanel({
       <h2>{event.title}</h2>
       <p className="activity-line">{ACTIVITY_LABEL[event.activity]}</p>
       <p className="detail">{event.detail}</p>
-      {event.levels && (
-        <dl className="levels">
+      {event.notes && (
+        <dl className="notes">
           <div>
             <dt>Line</dt>
-            <dd>{event.levels.line}</dd>
+            <dd>{event.notes.line}</dd>
           </div>
           <div>
             <dt>Up</dt>
-            <dd>{event.levels.up.join(" · ")}</dd>
+            <dd>{event.notes.up.join(" · ")}</dd>
           </div>
           <div>
             <dt>Down</dt>
-            <dd>{event.levels.down.join(" · ")}</dd>
+            <dd>{event.notes.down.join(" · ")}</dd>
           </div>
           <div>
             <dt>Invalidation</dt>
-            <dd>{event.levels.invalidation}</dd>
+            <dd>{event.notes.invalidation}</dd>
           </div>
         </dl>
       )}

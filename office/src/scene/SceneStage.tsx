@@ -49,7 +49,7 @@ export const SceneStage = memo(function SceneStage({
   const Scene = sceneFor(theme);
   const meta = THEMES.find((item) => item.id === theme);
   const name = meta?.name ?? "Office";
-  const { activity, title, needsYou, tag, levels, levelsTag, appearance } = scene;
+  const { activity, title, needsYou, tag, notes, notesTag, appearance } = scene;
   const tape = [title, tag, ACTIVITY_LABEL[activity], DESK_SKIN.tapeNote].filter(Boolean).join("  ·  ");
   const paperRoom = theme === "papercraft" && view !== "orb";
   return (
@@ -67,7 +67,7 @@ export const SceneStage = memo(function SceneStage({
           )
         ) : paperRoom ? (
           <Suspense fallback={null}>
-            <RoomCanvas bots={bots} paused={reduced} onAsks={onPaperAsks} />
+            <RoomCanvas bots={bots} paused={reduced} onAsks={onPaperAsks} cover={view === "pop"} />
           </Suspense>
         ) : (
           <svg
@@ -83,8 +83,8 @@ export const SceneStage = memo(function SceneStage({
               reduced={reduced}
               tag={tag}
               needsYou={needsYou}
-              levels={levels}
-              levelsTag={levelsTag}
+              notes={notes}
+              notesTag={notesTag}
               appearance={appearance}
               view={view}
             />
@@ -93,7 +93,7 @@ export const SceneStage = memo(function SceneStage({
         {view === "full" && theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
         {compact && view !== "orb" && !paperRoom && (
           <p className="stage-summary">
-            {[tag, levels?.line, caption || ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
+            {[tag, notes?.line, caption || ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
           </p>
         )}
         {view === "full" && !paperRoom && (

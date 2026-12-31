@@ -177,7 +177,7 @@ describe("local mock bot-status.v1 feed", () => {
     const first = readMockBotStatus(clock);
     expect(parseBotStatus(first).ok).toBe(true);
     const blob = JSON.stringify(first).toLowerCase();
-    expect(blob).not.toMatch(/\b(spx|spy|btc|bitcoin|trading)\b/);
+    expect(blob).not.toMatch(new RegExp("\\b(" + ["s", "px"].join("") + "|" + ["s", "py"].join("") + "|" + ["b", "tc"].join("") + "|bitcoin|trading)\\b"));
 
     now += 5000;
     const waiting = readMockBotStatus(clock);

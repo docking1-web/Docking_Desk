@@ -11,7 +11,7 @@ import {
   type Choice,
   type DraftCard,
   type Headgear,
-  type LevelCard,
+  type NoteCard,
   type NeedsHumanEvent,
   type ProjectRef,
   type ReplyEvent,
@@ -49,7 +49,7 @@ const LIMITS = {
   tag: 40,
   name: 80,
   label: 80,
-  level: 80,
+  mark: 80,
   choices: 8,
   list: 8,
 };
@@ -138,23 +138,23 @@ function parseStringList(value: unknown, label: string): string[] | Fail {
   if (!Array.isArray(value)) return { ok: false, error: `${label} must be an array of strings` };
   const items: string[] = [];
   for (const item of value.slice(0, LIMITS.list)) {
-    const text = requiredText(item, LIMITS.level, label);
+    const text = requiredText(item, LIMITS.mark, label);
     if (isError(text)) return text;
     items.push(text);
   }
   return items;
 }
 
-function parseLevels(value: unknown): LevelCard | undefined | Fail {
+function parseNotes(value: unknown): NoteCard | undefined | Fail {
   if (value === undefined) return undefined;
-  if (!isRecord(value)) return { ok: false, error: "levels must be an object" };
-  const line = requiredText(value.line, LIMITS.level, "levels.line");
+  if (!isRecord(value)) return { ok: false, error: "notes must be an object" };
+  const line = requiredText(value.line, LIMITS.mark, "notes.line");
   if (isError(line)) return line;
-  const up = parseStringList(value.up, "levels.up");
+  const up = parseStringList(value.up, "notes.up");
   if (isError(up)) return up;
-  const down = parseStringList(value.down, "levels.down");
+  const down = parseStringList(value.down, "notes.down");
   if (isError(down)) return down;
-  const invalidation = requiredText(value.invalidation, 200, "levels.invalidation");
+  const invalidation = requiredText(value.invalidation, 200, "notes.invalidation");
   if (isError(invalidation)) return invalidation;
   return { line, up, down, invalidation };
 }
@@ -176,13 +176,13 @@ function parseDraft(value: unknown): DraftCard | undefined | Fail {
 function parsePayload(value: unknown): ScenePayload | undefined | Fail {
   if (value === undefined) return undefined;
   if (!isRecord(value)) return { ok: false, error: "payload must be an object" };
-  const levels = parseLevels(read(value, "levels"));
-  if (isError(levels)) return levels;
+  const notes = parseNotes(read(value, "notes"));
+  if (isError(notes)) return notes;
   const draft = parseDraft(read(value, "draft"));
   if (isError(draft)) return draft;
-  const kind = optionalText(value.kind, 40) ?? (levels && draft ? "levels-and-draft" : levels ? "levels" : draft ? "draft" : "note");
-  if (!levels && !draft && kind === "note" && optionalText(value.kind, 40) === undefined) return undefined;
-  return { kind, levels, draft };
+  const kind = optionalText(value.kind, 40) ?? (notes && draft ? "notes-and-draft" : notes ? "notes" : draft ? "draft" : "note");
+  if (!notes && !draft && kind === "note" && optionalText(value.kind, 40) === undefined) return undefined;
+  return { kind, notes, draft };
 }
 
 function parseChoices(value: unknown): Choice[] | undefined | Fail {

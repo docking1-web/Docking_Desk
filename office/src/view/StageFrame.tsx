@@ -99,7 +99,7 @@ export function StageFrame({
   useEffect(() => {
     if (askCursor >= paperAsks.length) setAskCursor(0);
   }, [askCursor, paperAsks.length]);
-  const visibleAsks = narrow || paperAsks.length <= 1 ? paperAsks.slice(askCursor, askCursor + 1) : paperAsks;
+  const visibleAsks = paperAsks.slice(0, 1);
   const live = Boolean(feed?.live);
   useEffect(() => {
     setDemoCount(null);
@@ -320,7 +320,10 @@ export function StageFrame({
       {view !== "orb" && (
         <div className="strip" tabIndex={0} role="region" aria-label="Bots at work">
           <div className="strip-scroll" tabIndex={0} role="region" aria-label="Bot status list">
-            {(popAsk ? bots.slice(0, 3) : bots).map((bot) => (
+            {(popAsk
+              ? [...bots].sort((a, b) => Number(Boolean(b.needsHuman)) - Number(Boolean(a.needsHuman))).slice(0, 3)
+              : bots
+            ).map((bot) => (
               <span key={bot.id} className={`pill${bot.needsHuman ? " need" : ""}${bot.state === "idle" || bot.state === "offline" ? " dim" : ""}`}>
                 <span className={`status-dot state-${bot.state}`} aria-hidden="true" />
                 <span className="pill-name">{bot.name || bot.id}</span>

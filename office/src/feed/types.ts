@@ -13,7 +13,7 @@ export const ACTIVITIES = [
 
 export type Activity = (typeof ACTIVITIES)[number];
 
-export interface LevelCard {
+export interface NoteCard {
   line: string;
   up: string[];
   down: string[];
@@ -36,7 +36,7 @@ export interface DeskEvent {
   detail: string;
   needsYou: boolean;
   tag: string;
-  levels?: LevelCard;
+  notes?: NoteCard;
   draft?: DraftCard;
 }
 
@@ -58,11 +58,11 @@ export interface FeedSource {
 
 export const ACTIVITY_LABEL: Record<Activity, string> = {
   sleeping: "Sleeping",
-  reading: "Reading premarket data",
-  drawing: "Drawing levels",
-  watching: "Watching for a break",
-  "break-check": "Checking a level break",
-  scanning: "Scanning for a news move",
-  grading: "Grading the scorecard",
+  reading: "Reading the project brief",
+  drawing: "Drafting notes",
+  watching: "Watching the review queue",
+  "break-check": "Checking the midday list",
+  scanning: "Scanning the inbox",
+  grading: "Grading the checklist",
   idle: "Idle",
 };

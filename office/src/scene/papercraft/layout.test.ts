@@ -24,7 +24,7 @@ describe("modular papercraft tiers", () => {
     const medium = layoutForTier("medium");
     const large = layoutForTier("large");
     expect(workStations(small).length).toBeGreaterThanOrEqual(3);
-    expect(stationsOf(small, "rest").length).toBe(1);
+    expect(stationsOf(small, "rest").length).toBe(2);
     expect(stationsOf(medium, "wait").length).toBeGreaterThanOrEqual(1);
     expect(stationsOf(medium, "rest").length).toBeGreaterThanOrEqual(2);
     const anchors = medium.stations.filter((station) => station.kind !== "walk");

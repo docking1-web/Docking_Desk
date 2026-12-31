@@ -44,7 +44,7 @@ function rasterize(image: HTMLImageElement): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth || image.width;
   canvas.height = image.naturalHeight || image.height;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx?.drawImage(image, 0, 0);
   return canvas;
 }
@@ -180,8 +180,8 @@ export interface ViewFit {
   scale: number;
 }
 
-export function fitStudio(width: number, height: number): ViewFit {
-  const scale = Math.min(width / STUDIO_W, height / STUDIO_H);
+export function fitStudio(width: number, height: number, cover = false): ViewFit {
+  const scale = cover ? Math.max(width / STUDIO_W, height / STUDIO_H) : Math.min(width / STUDIO_W, height / STUDIO_H);
   return {
     scale,
     x: (width - STUDIO_W * scale) / 2,
@@ -250,7 +250,7 @@ interface Backdrop {
 }
 
 function opaqueBox(canvas: HTMLCanvasElement): { x: number; y: number; w: number; h: number } {
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return { x: 0, y: 0, w: canvas.width, h: canvas.height };
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   let minX = width;

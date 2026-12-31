@@ -5,7 +5,7 @@ import {
   type DeskEvent,
   type DraftCard,
   type FeedSource,
-  type LevelCard,
+  type NoteCard,
 } from "./types";
 
 const ACTIVITY_SET = new Set<string>(ACTIVITIES);
@@ -21,19 +21,19 @@ function asString(value: unknown, label: string): string {
   return value;
 }
 
-function parseLevels(value: unknown): LevelCard | undefined {
+function parseNotes(value: unknown): NoteCard | undefined {
   if (value === undefined) return undefined;
-  if (!isRecord(value)) throw new Error("Feed levels must be an object");
+  if (!isRecord(value)) throw new Error("Feed notes must be an object");
   const up = value.up;
   const down = value.down;
   if (!Array.isArray(up) || !Array.isArray(down)) {
-    throw new Error("Feed levels need up and down arrays");
+    throw new Error("Feed notes need up and down arrays");
   }
   return {
-    line: asString(value.line, "levels.line"),
-    up: up.map((item, i) => asString(item, `levels.up[${i}]`)),
-    down: down.map((item, i) => asString(item, `levels.down[${i}]`)),
-    invalidation: asString(value.invalidation, "levels.invalidation"),
+    line: asString(value.line, "notes.line"),
+    up: up.map((item, i) => asString(item, `notes.up[${i}]`)),
+    down: down.map((item, i) => asString(item, `notes.down[${i}]`)),
+    invalidation: asString(value.invalidation, "notes.invalidation"),
   };
 }
 
@@ -69,7 +69,7 @@ function parseEvent(value: unknown, index: number): DeskEvent {
     detail: asString(value.detail, `event ${index} detail`),
     needsYou: Boolean(value.needsYou),
     tag: asString(value.tag, `event ${index} tag`),
-    levels: parseLevels(value.levels),
+    notes: parseNotes(value.notes),
     draft: parseDraft(value.draft),
   };
 }

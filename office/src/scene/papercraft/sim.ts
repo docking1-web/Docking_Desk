@@ -179,8 +179,9 @@ function separate(bots: SimBot[], layout: RoomLayout): void {
       const dx = a.x - b.x;
       const dy = a.y - b.y;
       const dist = Math.hypot(dx, dy);
-      if (dist >= 78 || dist < 0.0001) continue;
-      const push = (78 - dist) * 0.35;
+      const gap = a.carry || b.carry ? 108 : 86;
+      if (dist >= gap || dist < 0.0001) continue;
+      const push = (gap - dist) * 0.45;
       const nx = dx / dist;
       const ny = dy / dist;
       a.x = Math.max(40, Math.min(layout.cols - 40, a.x + nx * push));
@@ -209,8 +210,9 @@ function stepBot(bot: SimBot, dt: number, paused: boolean, layout: RoomLayout, t
     } else {
       const speed = 170;
       const step = Math.min(dist, speed * dt);
+      const lane = ((bot.index % 3) - 1) * (bot.carry ? 22 : 14);
       bot.x += (dx / dist) * step;
-      bot.y += (dy / dist) * step;
+      bot.y += (dy / dist) * step + (Math.abs(dx) > Math.abs(dy) ? lane * 0.08 : 0);
       bot.facing = dx >= 0 ? 1 : -1;
       bot.yaw = Math.atan2(dx, dy);
       bot.pose = bot.carry ? "carry" : "walk";

@@ -18,8 +18,8 @@ export type { SceneProps } from "./present";
 export const THEMES = [
   {
     id: "wallstreet",
-    name: "Trading Floor",
-    blurb: "A cash-session desk. Screens, a board, and the open.",
+    name: "Studio Floor",
+    blurb: "A studio desk. Screens, a board, and the morning notes.",
   },
   {
     id: "cyberpunk",
@@ -29,7 +29,7 @@ export const THEMES = [
   {
     id: "steampunk",
     name: "Steampunk",
-    blurb: "Brass, a pressure gauge, and a plotter for the levels.",
+    blurb: "Brass, a pressure gauge, and a plotter for the notes.",
   },
   {
     id: "starship",

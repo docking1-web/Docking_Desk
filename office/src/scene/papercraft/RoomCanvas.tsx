@@ -24,7 +24,8 @@ function overlaps(ax: number, ay: number, aw: number, ah: number, bx: number, by
   return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
 
-function askSize(width: number): { w: number; h: number } {
+function askSize(width: number, height = 900): { w: number; h: number } {
+  if (height <= 220) return { w: Math.min(128, Math.max(96, width - 16)), h: 58 };
   if (width <= 520) return { w: Math.min(ASK_W_NARROW, width - 16), h: ASK_H_NARROW };
   return { w: 176, h: 96 };
 }
@@ -65,8 +66,9 @@ function separateAsks(
   width: number,
   height: number,
   bodies: Array<{ id: string; x: number; y: number; w: number; h: number }>,
+  desks: Array<{ x: number; y: number; w: number; h: number }> = [],
 ): AskAnchor[] {
-  const size = askSize(width);
+  const size = askSize(width, height);
   const placed: AskAnchor[] = [];
   const ordered = [...asks].sort((a, b) => a.x - b.x || a.y - b.y);
   for (const source of ordered) {
@@ -103,6 +105,8 @@ function separateAsks(
       const next = clampAsk({ ...source, ...candidate }, width, height, size);
       if (!nearOwnBot(next, size, body)) continue;
       if (coversFace(next)) continue;
+      if (desks.some((desk) => overlaps(next.x, next.y, size.w, size.h, desk.x, desk.y, desk.w, desk.h))) continue;
+      if (bodies.some((body) => overlaps(next.x, next.y, size.w, size.h, body.x, body.y, body.w, body.h))) continue;
       if (!hitsAny(next, placed, otherFaces, size)) {
         chosen = next;
         found = true;
@@ -117,8 +121,10 @@ function separateAsks(
         if (!nearOwnBot(next, size, body)) continue;
         const overlapPrompt = placed.some((other) => overlaps(next.x, next.y, size.w, size.h, other.x, other.y, size.w, size.h));
         const overlapFace = coversFace(next);
+        const overlapDesk = desks.some((desk) => overlaps(next.x, next.y, size.w, size.h, desk.x, desk.y, desk.w, desk.h));
+        const overlapBody = bodies.some((body) => overlaps(next.x, next.y, size.w, size.h, body.x, body.y, body.w, body.h));
         const dist = (next.x + size.w / 2 - headX) ** 2 + (next.y + size.h / 2 - headY) ** 2;
-        const score = dist + (overlapPrompt ? 8000 : 0) + (overlapFace ? 40000 : 0);
+        const score = dist + (overlapPrompt ? 8000 : 0) + (overlapFace ? 40000 : 0) + (overlapDesk ? 30000 : 0) + (overlapBody ? 20000 : 0);
         if (score < bestScore) {
           bestScore = score;
           chosen = next;
@@ -134,19 +140,23 @@ export function RoomCanvas({
   bots,
   paused,
   onAsks,
+  cover = false,
 }: {
   bots: BotSnapshot[];
   paused: boolean;
   onAsks?: (asks: AskAnchor[]) => void;
+  cover?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const botsRef = useRef(bots);
   const pausedRef = useRef(paused);
   const asksRef = useRef(onAsks);
+  const coverRef = useRef(cover);
   const kickRef = useRef<(() => void) | null>(null);
   botsRef.current = bots;
   pausedRef.current = paused;
   asksRef.current = onAsks;
+  coverRef.current = cover;
   const simRef = useRef<RoomSim | null>(null);
   const tierRef = useRef<RoomTier>("small");
   const fpsRef = useRef({ last: 0, frames: 0, samples: [] as number[] });
@@ -210,9 +220,9 @@ export function RoomCanvas({
         const want = sim.layout.tier === "large" ? 1 : 0;
         blendRef.current += (want - blendRef.current) * (livePaused ? 1 : Math.min(1, dt * 4));
         const paintStart = performance.now();
-        if (assets) paintStudio(ctx, assets, sim, fitStudio(width, height), sim.time, livePaused, blendRef.current, width, height, size.dpr);
+        const fit = fitStudio(width, height, coverRef.current);
+        if (assets) paintStudio(ctx, assets, sim, fit, sim.time, livePaused, blendRef.current, width, height, size.dpr);
         if (fpsRef.current.frames % 30 === 0) canvas.dataset.paintMs = (performance.now() - paintStart).toFixed(2);
-        const fit = fitStudio(width, height);
         const asks: AskAnchor[] = [];
         const bodies: Array<{ id: string; x: number; y: number; w: number; h: number }> = [];
         for (const actor of sim.bots) {
@@ -223,8 +233,12 @@ export function RoomCanvas({
           const bh = tall * scale * fit.scale;
           bodies.push({ id: actor.id, x: feet.x - bw / 2, y: feet.y - bh, w: bw, h: bh });
         }
-        const prompt = askSize(width);
-        for (const bot of liveBots) {
+        const prompt = askSize(width, height);
+        const waiting = liveBots
+          .filter((bot) => (bot.ask?.choices?.length ?? 0) > 0)
+          .sort((a, b) => (a.ask?.askedAt ?? "").localeCompare(b.ask?.askedAt ?? ""));
+        const oldest = waiting[0];
+        for (const bot of oldest ? [oldest] : []) {
           if (!bot.ask?.choices?.length) continue;
           const actor = sim.bots.find((item) => item.id === bot.id);
           if (!actor) continue;
@@ -242,7 +256,14 @@ export function RoomCanvas({
             headY: head.y,
           });
         }
-        publishAsks(separateAsks(asks, width, height, bodies));
+        const desks = sim.layout.stations
+          .filter((station) => station.kind === "desk")
+          .map((station) => {
+            const corner = studioToScreen(fit, station.x - 90, station.y - 70);
+            const far = studioToScreen(fit, station.x + 110, station.y + 36);
+            return { x: corner.x, y: corner.y, w: far.x - corner.x, h: far.y - corner.y };
+          });
+        publishAsks(separateAsks(asks, width, height, bodies, desks));
         if (fpsRef.current.frames % 15 === 0) {
           canvas.dataset.stations = sim.bots.map((bot) => bot.stationId ?? "").join(",");
           canvas.dataset.poses = sim.bots.map((bot) => `${bot.id}:${bot.x.toFixed(0)},${bot.y.toFixed(0)}`).join("|");

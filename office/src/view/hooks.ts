@@ -159,8 +159,10 @@ export function useDeskEngine(): {
       };
     }
 
+    let fellBack = false;
     const fallback = (reason: unknown) => {
-      if (cancel) return;
+      if (cancel || fellBack) return;
+      fellBack = true;
       const online = typeof navigator === "undefined" ? true : navigator.onLine;
       void loadSample(true, fallbackReason(reason, online)).catch((loadError: unknown) => {
         if (!cancel) setError(loadError instanceof Error ? loadError.message : "Could not read the feed");

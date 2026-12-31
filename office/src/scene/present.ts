@@ -1,4 +1,4 @@
-import type { BotAppearance, BotSnapshot, LevelCard, World } from "../engine/types";
+import type { BotAppearance, BotSnapshot, NoteCard, World } from "../engine/types";
 import type { Activity } from "../feed/types";
 
 /**
@@ -12,9 +12,9 @@ export interface SceneProps {
   reduced: boolean;
   tag: string;
   needsYou: boolean;
-  levels?: LevelCard;
-  /** Tag that belongs to `levels`, which can outlive the current task. */
-  levelsTag?: string;
+  notes?: NoteCard;
+  /** Tag that belongs to `notes`, which can outlive the current task. */
+  notesTag?: string;
   appearance?: BotAppearance;
   /** Full room, the 360×203 pop-out, or the round portrait. */
   view?: "full" | "pop" | "orb";
@@ -26,8 +26,8 @@ export interface SceneView {
   title: string;
   tag: string;
   needsYou: boolean;
-  levels?: LevelCard;
-  levelsTag?: string;
+  notes?: NoteCard;
+  notesTag?: string;
   appearance?: BotAppearance;
 }
 
@@ -76,8 +76,8 @@ export function presentWorld(world: World): SceneView | null {
     title: bot.title,
     tag: bot.tag,
     needsYou: bot.needsHuman,
-    levels: bot.payload?.levels,
-    levelsTag: bot.levelsTag,
+    notes: bot.payload?.notes,
+    notesTag: bot.notesTag,
     appearance: bot.appearance,
   };
 }

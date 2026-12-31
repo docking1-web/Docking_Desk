@@ -59,7 +59,7 @@ export interface ProjectRef {
   name?: string;
 }
 
-export interface LevelCard {
+export interface NoteCard {
   line: string;
   up: string[];
   down: string[];
@@ -75,7 +75,7 @@ export interface DraftCard {
 /** Rich detail a theme may draw. Unknown kinds are kept and simply not drawn yet. */
 export interface ScenePayload {
   kind: string;
-  levels?: LevelCard;
+  notes?: NoteCard;
   draft?: DraftCard;
 }
 
@@ -179,8 +179,8 @@ export interface BotSnapshot {
   ask?: HumanAsk;
   reply?: HumanReply;
   payload?: ScenePayload;
-  /** Tag that last supplied `payload.levels`, so a board can keep that plan's name. */
-  levelsTag?: string;
+  /** Tag that last supplied `payload.notes`, so a board can keep that plan's name. */
+  notesTag?: string;
   intensity?: number;
   ttlS?: number;
   sourceEventId?: string;

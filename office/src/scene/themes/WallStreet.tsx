@@ -1,28 +1,28 @@
-import type { LevelCard } from "../../engine/types";
+import type { NoteCard } from "../../engine/types";
 import { Agent, MiniScreen, botLook } from "../parts";
 import type { SceneProps } from "../present";
 
-/** Shown only before the feed has sent a levels card. Matches the original board. */
+/** Shown only before the feed has sent a notes card. Matches the original board. */
 const FALLBACK_BOARD: Array<[string, string]> = [
-  ["LINE", "7357"],
-  ["UP", "7393"],
-  ["UP", "7406"],
-  ["DOWN", "7345"],
-  ["DOWN", "7312"],
+  ["LINE", "Notes"],
+  ["UP", "Heading"],
+  ["UP", "Caption"],
+  ["DOWN", "Margin"],
+  ["DOWN", "Sketch"],
 ];
 
-function boardRows(levels?: LevelCard): Array<[string, string]> {
-  if (!levels) return FALLBACK_BOARD;
-  const rows: Array<[string, string]> = [["LINE", levels.line]];
-  for (const value of levels.up) rows.push(["UP", value]);
-  for (const value of levels.down) rows.push(["DOWN", value]);
+function boardRows(notes?: NoteCard): Array<[string, string]> {
+  if (!notes) return FALLBACK_BOARD;
+  const rows: Array<[string, string]> = [["LINE", notes.line]];
+  for (const value of notes.up) rows.push(["UP", value]);
+  for (const value of notes.down) rows.push(["DOWN", value]);
   return rows.slice(0, 5);
 }
 
-export function WallStreet({ activity, tag, levels, levelsTag, appearance }: SceneProps) {
+export function WallStreet({ activity, tag, notes, notesTag, appearance }: SceneProps) {
   const awake = activity !== "sleeping";
-  const rows = boardRows(levels);
-  const header = levels ? `CASH BOARD · ${levelsTag || tag || "SPX"}` : "CASH BOARD · ^GSPC";
+  const rows = boardRows(notes);
+  const header = notes ? `STUDIO BOARD · ${notesTag || tag || "Notes"}` : "STUDIO BOARD · Notes";
   const look = botLook(appearance, { suit: "#d7c4a1", ink: "#2a2118" });
   return (
     <g>

@@ -23,13 +23,13 @@ function place(world: World, bot: BotSnapshot): World {
   };
 }
 
-/** Levels stay up until a newer event brings new ones. A draft is only the current event's draft. */
+/** Notes stay up until a newer event brings new ones. A draft is only the current event's draft. */
 function activityPayload(previous: ScenePayload | undefined, next: ScenePayload | undefined): ScenePayload | undefined {
-  const levels = next?.levels ?? previous?.levels;
+  const notes = next?.notes ?? previous?.notes;
   const draft = next?.draft;
-  if (!levels && !draft) return undefined;
-  const kind = levels && draft ? "levels-and-draft" : levels ? "levels" : "draft";
-  return { kind, levels, draft };
+  if (!notes && !draft) return undefined;
+  const kind = notes && draft ? "notes-and-draft" : notes ? "notes" : "draft";
+  return { kind, notes, draft };
 }
 
 function reduceActivity(world: World, event: ActivityEvent): World {
@@ -53,7 +53,7 @@ function reduceActivity(world: World, event: ActivityEvent): World {
     ask: undefined,
     reply: undefined,
     payload: activityPayload(previous?.payload, event.payload),
-    levelsTag: event.payload?.levels ? (event.tag ?? previous?.levelsTag) : previous?.levelsTag,
+    notesTag: event.payload?.notes ? (event.tag ?? previous?.notesTag) : previous?.notesTag,
     intensity: event.intensity,
     ttlS: event.ttlS,
     sourceEventId: event.sourceEventId ?? event.id,
@@ -86,7 +86,7 @@ function reduceAsk(world: World, event: NeedsHumanEvent): World {
     },
     reply: undefined,
     payload: event.payload ?? previous?.payload,
-    levelsTag: event.payload?.levels ? (event.tag ?? previous?.levelsTag) : previous?.levelsTag,
+    notesTag: event.payload?.notes ? (event.tag ?? previous?.notesTag) : previous?.notesTag,
     intensity: previous?.intensity,
     ttlS: event.ttlS ?? previous?.ttlS,
     sourceEventId: event.sourceEventId ?? previous?.sourceEventId ?? event.id,
