@@ -90,8 +90,8 @@ export function Scrubber({
       </div>
       <div className="hours">
         <span>4:30 AM</span>
-        <span>9:30 open</span>
-        <span>4 PM close</span>
+        <span>9:00 AM</span>
+        <span>5:00 PM</span>
         <span>9 PM</span>
       </div>
       <p className="hint">

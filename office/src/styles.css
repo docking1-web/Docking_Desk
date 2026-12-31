@@ -1025,7 +1025,7 @@ h2 {
   max-width: none;
   height: 44px;
   min-height: 44px;
-  padding: 0 4px 0 8px;
+  padding: 0 4px 0 10px;
   border-radius: 0;
   gap: 4px;
 }
@@ -1131,7 +1131,7 @@ h2 {
 }
 .app.view-pop .pill.need,
 .app.popout .pill.need {
-  max-width: 92px;
+  max-width: none;
 }
 .app.view-pop .pill-meta,
 .app.popout .pill-meta {
@@ -1139,6 +1139,10 @@ h2 {
 }
 .app.view-pop .pill-name,
 .app.popout .pill-name {
+  display: none;
+}
+.app.view-pop .pill.need .pill-name,
+.app.popout .pill.need .pill-name {
   display: none;
 }
 .app.view-pop .pill-need,

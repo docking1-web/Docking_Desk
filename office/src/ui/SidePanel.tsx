@@ -4,10 +4,10 @@ import { ACTIVITY_LABEL } from "../feed/types";
 import { formatEt } from "../feed/time";
 
 const RULES = [
-  "A break is dropped when the close that triggered it is more than 90 minutes old.",
-  "At most one break post goes out in a day.",
-  "The desk holds if @docking posted in the last 45 minutes.",
-  "A note never repeats a checklist item that is already closed.",
+  "A stale checklist item is dropped when it is more than 90 minutes old.",
+  "At most one follow-up note goes out in a day.",
+  "The desk holds if a note was filed in the last 45 minutes.",
+  "A note never repeats a checklist item that is already done.",
   "Special alerts are capped at two a day, scanned near 10:15 AM and 2:15 PM ET.",
   "Every post is a draft until a person approves it. This page cannot approve or send.",
 ];
@@ -59,8 +59,7 @@ export function SidePanel({
           </figcaption>
           <pre>{event.draft.text}</pre>
           <p className="draft-note">
-            Shown here only. Posts are text-only and end with “Not financial advice.” Telegram would get a short
-            heads-up, not this card.
+            Shown here only. The studio is a viewer: it shows what each bot is doing.
           </p>
         </figure>
       )}
@@ -91,7 +90,7 @@ export function SidePanel({
         ))}
       </ol>
       <details className="rules">
-        <summary>How a break becomes a draft</summary>
+        <summary>How a task becomes a draft</summary>
         <ul>
           {RULES.map((rule) => (
             <li key={rule}>{rule}</li>

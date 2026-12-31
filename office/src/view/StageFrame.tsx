@@ -336,7 +336,7 @@ export function StageFrame({
                       aria-expanded={askOpen}
                       onClick={() => setAskOpen((open) => !open)}
                     >
-                      Needs you
+                      {bot.name || bot.id} · Needs you
                     </button>
                   ) : (
                     <span className="pill-need">Needs you</span>
@@ -500,7 +500,7 @@ export function StageFrame({
         <p className="legal drawer-legal">
           {live
             ? "The office is a viewer. Live mock tasks stay on software, design, research, and docs."
-            : "General market commentary. Not financial advice. The office is a viewer: it does not trade, post, or send messages."}
+            : "The studio is a viewer: it shows what each bot is doing."}
         </p>
       </div>
     </main>

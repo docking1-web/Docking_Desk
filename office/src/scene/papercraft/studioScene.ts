@@ -36,6 +36,8 @@ interface Loaded {
   expanded: HTMLCanvasElement;
   deskCompact: HTMLCanvasElement;
   deskExpanded: HTMLCanvasElement;
+  cushionCompact: HTMLCanvasElement;
+  cushionExpanded: HTMLCanvasElement;
   sprites: Map<string, Sprite>;
   glow: HTMLCanvasElement;
 }
@@ -51,7 +53,7 @@ function rasterize(image: HTMLImageElement): HTMLCanvasElement {
 
 function spriteFrom(image: HTMLImageElement): Sprite {
   const canvas = rasterize(image);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   let anchorX = canvas.width / 2;
   let anchorY = canvas.height - 1;
   if (ctx) {
@@ -123,10 +125,12 @@ export function loadStudioScene(): Promise<Loaded> {
     expanded: document.createElement("canvas"),
     deskCompact: document.createElement("canvas"),
     deskExpanded: document.createElement("canvas"),
+    cushionCompact: document.createElement("canvas"),
+    cushionExpanded: document.createElement("canvas"),
     sprites: new Map(),
     glow: makeGlow(),
   };
-  const take = (key: "compact" | "expanded" | "deskCompact" | "deskExpanded", file: string) => {
+  const take = (key: "compact" | "expanded" | "deskCompact" | "deskExpanded" | "cushionCompact" | "cushionExpanded", file: string) => {
     jobs.push(
       loadImage(asset(file)).then((image) => {
         loaded[key] = rasterize(image);
@@ -137,6 +141,8 @@ export function loadStudioScene(): Promise<Loaded> {
   take("expanded", "room-expanded.webp");
   take("deskCompact", "desk-compact.webp");
   take("deskExpanded", "desk-expanded.webp");
+  take("cushionCompact", "cushion-compact.webp");
+  take("cushionExpanded", "cushion-expanded.webp");
   for (const role of ROLES) {
     for (const pose of ["work", "walk-right", "walk-left", "point", "wait", "sleep"] as PoseName[]) {
       const key = `${role}-${pose}`;
@@ -355,6 +361,16 @@ export function paintStudio(
   for (const [id, x, y, radius] of lamps) {
     const fallback = id === "lamp-pendant" ? (occupied ? 0.72 : 0.28) : 0.18;
     drawGlow(ctx, assets.glow, x, y, radius, sim.lamps[id] ?? fallback);
+  }
+
+  const cushion = sim.layout.tier === "large" ? assets.cushionExpanded : assets.cushionCompact;
+  for (const bot of sim.bots) {
+    const station = sim.layout.stations.find((item) => item.id === bot.stationId);
+    const extra = station?.id === "rest-d" || (sim.layout.tier !== "large" && station?.id === "rest-b");
+    if (!extra || !cushion.width) continue;
+    const cw = sim.layout.tier === "large" ? 108 : 132;
+    const ch = sim.layout.tier === "large" ? 78 : 96;
+    ctx.drawImage(cushion, station.x - cw / 2, station.y - ch + 18, cw, ch);
   }
 
   const ordered = [...sim.bots].sort((a, b) => a.y - b.y);

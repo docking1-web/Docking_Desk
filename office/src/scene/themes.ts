@@ -39,7 +39,7 @@ export const THEMES = [
   {
     id: "treehouse",
     name: "Treehouse",
-    blurb: "A canopy desk for the close and the quiet after.",
+    blurb: "A canopy desk for the evening and the quiet after.",
   },
   {
     id: "brain",

@@ -111,7 +111,7 @@ export function httpFeed(id: string, url: string): FeedSource {
 /**
  * Default source is the static sample day served next to the app.
  * Set VITE_FEED_URL to a document with the same schema to plug in a live feed.
- * The office only reads. It never posts, approves, or trades.
+ * The office only reads. It never posts or approves.
  */
 export function resolveFeed(): FeedSource {
   const override = import.meta.env.VITE_FEED_URL;
