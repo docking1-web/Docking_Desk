@@ -26,6 +26,10 @@ export function App() {
   }, [theme, paused]);
 
   useEffect(() => {
+    engine.setMotionPaused(paused);
+  }, [engine, paused]);
+
+  useEffect(() => {
     if (snap.playing) return;
     const next = snap.mode === "live" ? `#${theme}@live` : `#${theme}@${formatClock(snap.minute)}`;
     if (window.location.hash !== next) {

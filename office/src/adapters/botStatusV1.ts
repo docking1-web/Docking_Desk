@@ -1,4 +1,5 @@
 import { formatIso, minuteOfDay } from "../engine/time";
+import { staleTitle } from "../feed/lastSeen";
 import {
   SCENE_SCHEMA,
   type BotStateName,
@@ -130,8 +131,8 @@ export function parseBotStatus(raw: unknown): ParseStatusResult {
   if (!updated || !Number.isFinite(Date.parse(updated))) {
     return { ok: false, error: "Status updated must be an ISO-8601 timestamp" };
   }
-  if (!Array.isArray(raw.bots) || raw.bots.length === 0) {
-    return { ok: false, error: "Status feed needs at least one bot" };
+  if (!Array.isArray(raw.bots)) {
+    return { ok: false, error: "Status feed needs a bots array" };
   }
   const bots: StatusBot[] = [];
   for (let i = 0; i < raw.bots.length; i++) {
@@ -173,11 +174,10 @@ function engineState(state: StatusState, freshness: Freshness, waiting: boolean)
   return state;
 }
 
-function titleFor(bot: StatusBot, freshness: Freshness, waiting: boolean): string {
+function titleFor(bot: StatusBot, freshness: Freshness, waiting: boolean, now: Date): string {
   if (freshness === "offline") return "Offline";
   if (freshness === "stale" && !waiting) {
-    const seen = bot.updated ?? "";
-    return seen ? `Last seen ${seen}` : "Last seen earlier";
+    return staleTitle(bot.activity, bot.updated, now);
   }
   return bot.activity || bot.project || bot.name || bot.id;
 }
@@ -209,7 +209,7 @@ export function adaptBotStatus(doc: BotStatusDoc, options: AdaptOptions = {}): S
     const freshness = freshnessOf(updated, now);
     const waiting = bot.state === "waiting" && Boolean(bot.question);
     const state = engineState(bot.state, freshness, waiting);
-    const title = titleFor(bot, freshness, waiting);
+    const title = titleFor(bot, freshness, waiting, now);
     const project = bot.project ? { id: slug(bot.project), name: bot.project } : undefined;
     const appearance = bot.look ? { avatar: bot.look } : undefined;
 

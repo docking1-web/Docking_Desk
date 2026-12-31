@@ -78,6 +78,10 @@ export function startStatusPoll(source: StatusSource, handlers: PollHandlers, in
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       failures += 1;
       handlers.onError(new Error("offline"));
+      if (source.id === "bridge") {
+        stopped = true;
+        return;
+      }
       schedule(nextBackoff(failures, intervalMs));
       return;
     }
@@ -91,6 +95,11 @@ export function startStatusPoll(source: StatusSource, handlers: PollHandlers, in
       if (stopped) return;
       failures += 1;
       handlers.onError(error);
+      // One failed bridge read is enough to fall back. Further polls only repeat the same console error.
+      if (source.id === "bridge") {
+        stopped = true;
+        return;
+      }
       schedule(nextBackoff(failures, intervalMs));
     }
   };

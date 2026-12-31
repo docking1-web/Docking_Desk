@@ -33,13 +33,13 @@ const ACTIVITY_MAP: Record<Activity, { state: BotStateName; action: SceneAction 
 };
 
 const PROJECTS: Record<string, ProjectRef> = {
-  SPX: { id: "spx", name: "SPX plan" },
-  BTC: { id: "btc", name: "BTC plan" },
-  Week: { id: "week", name: "Weekly hit rate" },
-  News: { id: "news", name: "News scan" },
-  NVDA: { id: "news", name: "News scan" },
-  DOCU: { id: "news", name: "News scan" },
-  Data: { id: "data", name: "Premarket data" },
+  Notes: { id: "notes", name: "Studio notes" },
+  Docs: { id: "docs", name: "Docs plan" },
+  Week: { id: "week", name: "Weekly review" },
+  Inbox: { id: "inbox", name: "Inbox scan" },
+  Layout: { id: "inbox", name: "Inbox scan" },
+  Style: { id: "inbox", name: "Inbox scan" },
+  Data: { id: "data", name: "Morning brief" },
   Desk: { id: "desk", name: "Desk" },
 };
 
@@ -48,18 +48,18 @@ function projectForTag(tag: string): ProjectRef {
 }
 
 function payloadFor(event: DeskEvent): ScenePayload | undefined {
-  if (!event.levels && !event.draft) return undefined;
-  const levels = event.levels
+  if (!event.notes && !event.draft) return undefined;
+  const notes = event.notes
     ? {
-        line: event.levels.line,
-        up: [...event.levels.up],
-        down: [...event.levels.down],
-        invalidation: event.levels.invalidation,
+        line: event.notes.line,
+        up: [...event.notes.up],
+        down: [...event.notes.down],
+        invalidation: event.notes.invalidation,
       }
     : undefined;
   const draft = event.draft ? { ...event.draft } : undefined;
-  const kind = levels && draft ? "levels-and-draft" : levels ? "levels" : "draft";
-  return { kind, levels, draft };
+  const kind = notes && draft ? "notes-and-draft" : notes ? "notes" : "draft";
+  return { kind, notes, draft };
 }
 
 /** Pull a Yes/No line out of a sample draft. Otherwise the event title is the question. */

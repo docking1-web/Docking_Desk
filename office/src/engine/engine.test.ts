@@ -50,11 +50,11 @@ describe("parseSceneEvent", () => {
     id: "evt-1",
     ts: "2026-12-04T08:40:00-05:00",
     bot: { id: "desk-bot", name: "Docking", appearance: { avatar: "analyst" }, extra: true },
-    project: { id: "spx", name: "SPX plan" },
+    project: { id: "notes", name: "Studio notes" },
     state: "working",
     action: "draw",
-    tag: "SPX",
-    title: "Drawing the SPX levels",
+    tag: "Notes",
+    title: "Drafting notes",
     detail: "One line.",
     needs_human: false,
     vendor: { ignored: true },
@@ -170,7 +170,7 @@ describe("sample day", () => {
     expect(world.bots["coder-1"].action).toBe("code");
     expect(world.bots["coder-1"].project?.id).toBe("api");
     expect(world.focusId).toBe("coder-1");
-    expect(world.bots["desk-bot"].title).toBe("SPX plan is ready for a person");
+    expect(world.bots["desk-bot"].title).toBe("Notes are ready for a person");
   });
 
   it("matches every sample row at that minute", () => {
@@ -185,7 +185,7 @@ describe("sample day", () => {
       expect(scene?.needsYou, event.id).toBe(event.needsYou);
       expect(bot.sourceEventId, event.id).toBe(event.id);
       expect(bot.sourceEventId).toBe(eventAt(day.events, event.minute).id);
-      if (event.levels) expect(scene?.levels).toEqual(event.levels);
+      if (event.notes) expect(scene?.notes).toEqual(event.notes);
       if (event.needsYou) {
         expect(bot.ask?.question).toBeTruthy();
         expect(bot.state).toBe("waiting");
@@ -197,49 +197,49 @@ describe("sample day", () => {
 
   it("shows the expected world at 8:40, 9:45, 10:45, and 17:50", () => {
     const at840 = engineAt(8 * 60 + 40).getWorld().bots["desk-bot"];
-    expect(at840.title).toBe("SPX plan is ready for a person");
+    expect(at840.title).toBe("Notes are ready for a person");
     expect(at840.action).toBe("draw");
     expect(at840.state).toBe("waiting");
     expect(at840.needsHuman).toBe(true);
-    expect(at840.tag).toBe("SPX");
-    expect(at840.project?.id).toBe("spx");
-    expect(at840.payload?.levels?.line).toBe("7,357");
-    expect(at840.ask?.question).toBe("SPX plan is ready for a person");
+    expect(at840.tag).toBe("Notes");
+    expect(at840.project?.id).toBe("notes");
+    expect(at840.payload?.notes?.line).toBe("Layout notes");
+    expect(at840.ask?.question).toBe("Notes are ready for a person");
     expect(at840.ask?.choices?.map((choice) => choice.id)).toEqual(["yes", "no"]);
     expect(at840.appearance?.avatar).toBe("analyst");
 
     const at945 = engineAt(9 * 60 + 45).getWorld().bots["desk-bot"];
-    expect(at945.title).toBe("Cash open");
+    expect(at945.title).toBe("Studio doors open");
     expect(at945.action).toBe("watch");
     expect(at945.state).toBe("working");
     expect(at945.needsHuman).toBe(false);
     expect(at945.ask).toBeUndefined();
-    expect(at945.payload?.levels?.line).toBe("7,357");
+    expect(at945.payload?.notes?.line).toBe("Layout notes");
 
     const at1045 = engineAt(10 * 60 + 45).getWorld().bots["desk-bot"];
-    expect(at1045.title).toBe("SPX break check");
+    expect(at1045.title).toBe("Midday checklist");
     expect(at1045.action).toBe("alert");
-    expect(at1045.tag).toBe("SPX");
+    expect(at1045.tag).toBe("Notes");
     expect(at1045.needsHuman).toBe(false);
 
     const at1750 = engineAt(17 * 60 + 50).getWorld().bots["desk-bot"];
-    expect(at1750.title).toBe("Friday hit rate");
+    expect(at1750.title).toBe("Friday review");
     expect(at1750.action).toBe("grade");
     expect(at1750.state).toBe("waiting");
     expect(at1750.tag).toBe("Week");
     expect(at1750.project?.id).toBe("week");
-    expect(at1750.payload?.levels?.line).toBe("50,650");
+    expect(at1750.payload?.notes?.line).toBe("Docs outline");
   });
 
-  it("turns the NVDA draft line into a yes/no question and accepts the answer", () => {
+  it("turns the layout draft line into a yes/no question and accepts the answer", () => {
     const engine = engineAt(625);
     const before = engine.getWorld().bots["desk-bot"];
-    expect(before.ask?.question).toBe("Does 124.5 hold this month?");
+    expect(before.ask?.question).toBe("Keep the current heading, or switch to the shorter one?");
     expect(before.ask?.choices?.map((choice) => choice.id)).toEqual(["yes", "no"]);
-    expect(before.project?.id).toBe("news");
-    expect(before.tag).toBe("NVDA");
-    expect(before.levelsTag).toBe("SPX");
-    expect(before.payload?.levels?.line).toBe("7,357");
+    expect(before.project?.id).toBe("inbox");
+    expect(before.tag).toBe("Layout");
+    expect(before.notesTag).toBe("Notes");
+    expect(before.payload?.notes?.line).toBe("Layout notes");
 
     const answered = engine.answer({ botId: "desk-bot", choiceId: "yes", source: "touch" });
     expect(answered.ok).toBe(true);
@@ -254,7 +254,7 @@ describe("sample day", () => {
     expect(engine.answer({ botId: "desk-bot", choiceId: "no" }).ok).toBe(false);
     const again = engine.push({
       schema: SCENE_SCHEMA,
-      id: "nvda",
+      id: "layout-ask",
       ts: "2026-12-04T10:25:00-05:00",
       bot: { id: "desk-bot" },
       state: "working",
@@ -269,7 +269,7 @@ describe("sample day", () => {
     const engine = engineAt(520);
     const result = engine.push({ schema: SCENE_SCHEMA, kind: "reply", id: "nope" });
     expect(result.ok).toBe(false);
-    expect(engine.getWorld().bots["desk-bot"].title).toBe("SPX plan is ready for a person");
+    expect(engine.getWorld().bots["desk-bot"].title).toBe("Notes are ready for a person");
   });
 
   it("holds the first and last sample moments outside the posted hours", () => {
@@ -325,6 +325,89 @@ describe("clock", () => {
     engine.tickAt(200);
     expect(engine.getSnapshot().minute).toBe(DAY_START);
     expect(engine.getSnapshot().playing).toBe(true);
+  });
+});
+
+describe("playback rAF halt", () => {
+  it("drops animation frames on pause, reduced motion, and a hidden tab", () => {
+    const frames: FrameRequestCallback[] = [];
+    let nextId = 1;
+    const host = {
+      requestAnimationFrame(cb: FrameRequestCallback) {
+        frames.push(cb);
+        return nextId++;
+      },
+      cancelAnimationFrame() {
+        frames.length = 0;
+      },
+      closed: false,
+    };
+    const listeners = new Map<string, Set<() => void>>();
+    const doc = {
+      hidden: false,
+      visibilityState: "visible",
+      addEventListener(type: string, fn: () => void) {
+        const set = listeners.get(type) ?? new Set();
+        set.add(fn);
+        listeners.set(type, set);
+      },
+      removeEventListener(type: string, fn: () => void) {
+        listeners.get(type)?.delete(fn);
+      },
+    };
+    let reduced = false;
+    const media = {
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    const previous = {
+      window: globalThis.window,
+      document: globalThis.document,
+      matchMedia: globalThis.matchMedia,
+      requestAnimationFrame: globalThis.requestAnimationFrame,
+      performance: globalThis.performance,
+    };
+    Object.assign(globalThis, {
+      window: host,
+      document: doc,
+      matchMedia: () => ({ ...media, matches: reduced }),
+      requestAnimationFrame: host.requestAnimationFrame.bind(host),
+      performance: { now: () => 0 },
+    });
+    const flush = () => {
+      const pending = frames.splice(0);
+      for (const cb of pending) cb(0);
+      return pending.length;
+    };
+    try {
+      const engine = createEngine({ mode: "replay", minute: 400, timeZone: ZONE });
+      const stop = engine.start();
+      expect(flush()).toBe(1);
+      expect(flush()).toBe(1);
+      engine.setMotionPaused(true);
+      expect(flush()).toBe(0);
+      engine.setMotionPaused(false);
+      expect(flush()).toBe(1);
+      reduced = true;
+      media.matches = true;
+      for (const fn of listeners.get("visibilitychange") ?? []) fn();
+      expect(flush()).toBe(0);
+      reduced = false;
+      media.matches = false;
+      engine.setMotionPaused(false);
+      doc.hidden = true;
+      doc.visibilityState = "hidden";
+      for (const fn of listeners.get("visibilitychange") ?? []) fn();
+      expect(flush()).toBe(0);
+      doc.hidden = false;
+      doc.visibilityState = "visible";
+      for (const fn of listeners.get("visibilitychange") ?? []) fn();
+      expect(flush()).toBe(1);
+      stop();
+    } finally {
+      Object.assign(globalThis, previous);
+    }
   });
 });
 

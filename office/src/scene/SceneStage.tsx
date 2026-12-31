@@ -1,8 +1,12 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import type { BotSnapshot } from "../engine/types";
 import { ACTIVITY_LABEL } from "../feed/types";
 import { hideSvgLabels } from "../view/layout";
 import { useSceneBacking } from "../view/useBacking";
 import { OrbFace } from "./OrbFace";
+import type { AskAnchor } from "./papercraft/RoomCanvas";
+
+const RoomCanvas = lazy(() => import("./papercraft/RoomCanvas").then((mod) => ({ default: mod.RoomCanvas })));
 import { PapercraftOrb } from "./themes/Papercraft";
 import type { SceneView } from "./present";
 import { DESK_SKIN } from "./skin";
@@ -17,6 +21,8 @@ export const SceneStage = memo(function SceneStage({
   view,
   onOrbTap,
   caption,
+  bots = [],
+  onPaperAsks,
 }: {
   theme: ThemeId;
   scene: SceneView;
@@ -24,6 +30,8 @@ export const SceneStage = memo(function SceneStage({
   view: StageView;
   onOrbTap?: () => void;
   caption?: string;
+  bots?: BotSnapshot[];
+  onPaperAsks?: (asks: AskAnchor[]) => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(view !== "full");
@@ -41,8 +49,9 @@ export const SceneStage = memo(function SceneStage({
   const Scene = sceneFor(theme);
   const meta = THEMES.find((item) => item.id === theme);
   const name = meta?.name ?? "Office";
-  const { activity, title, needsYou, tag, levels, levelsTag, appearance } = scene;
+  const { activity, title, needsYou, tag, notes, notesTag, appearance } = scene;
   const tape = [title, tag, ACTIVITY_LABEL[activity], DESK_SKIN.tapeNote].filter(Boolean).join("  ·  ");
+  const paperRoom = theme === "papercraft" && view !== "orb";
   return (
     <div
       ref={stageRef}
@@ -56,6 +65,10 @@ export const SceneStage = memo(function SceneStage({
           ) : (
             <OrbFace theme={theme} needsYou={needsYou} />
           )
+        ) : paperRoom ? (
+          <Suspense fallback={null}>
+            <RoomCanvas bots={bots} paused={reduced} onAsks={onPaperAsks} cover={view === "pop"} />
+          </Suspense>
         ) : (
           <svg
             className="scene-swap"
@@ -70,20 +83,20 @@ export const SceneStage = memo(function SceneStage({
               reduced={reduced}
               tag={tag}
               needsYou={needsYou}
-              levels={levels}
-              levelsTag={levelsTag}
+              notes={notes}
+              notesTag={notesTag}
               appearance={appearance}
               view={view}
             />
           </svg>
         )}
         {view === "full" && theme === "cyberpunk" && <div className="fx-rain" aria-hidden="true" />}
-        {compact && view !== "orb" && (
+        {compact && view !== "orb" && !paperRoom && (
           <p className="stage-summary">
-            {[tag, levels?.line, caption || ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
+            {[tag, notes?.line, caption || ACTIVITY_LABEL[activity]].filter(Boolean).join(" · ")}
           </p>
         )}
-        {view === "full" && (
+        {view === "full" && !paperRoom && (
           <div className="tape" aria-hidden="true">
             <div className="tape-track">
               <span>{tape}</span>

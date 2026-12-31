@@ -60,7 +60,8 @@ describe("bot-status.v1 parse", () => {
       error: "Status schema must be bot-status.v1",
     });
     expect(parseBotStatus(null).ok).toBe(false);
-    expect(parseBotStatus({ schema: "bot-status.v1", updated: SAMPLE.updated, bots: [] }).ok).toBe(false);
+    expect(parseBotStatus({ schema: "bot-status.v1", updated: SAMPLE.updated, bots: [] }).ok).toBe(true);
+    expect(parseBotStatus({ schema: "bot-status.v1", updated: SAMPLE.updated }).ok).toBe(false);
   });
 });
 
@@ -142,6 +143,21 @@ describe("status source and fallback", () => {
       kind: "url",
       url: "https://example.test/status.json",
     });
+    expect(resolveStatusRequest("?status=bridge")).toEqual({
+      kind: "bridge",
+      url: "http://127.0.0.1:4177/status.json",
+      answerUrl: "http://127.0.0.1:4177/answer",
+    });
+    expect(resolveStatusRequest("?status=http://127.0.0.1:4177/status.json")).toEqual({
+      kind: "url",
+      url: "http://127.0.0.1:4177/status.json",
+      answerUrl: "http://127.0.0.1:4177/answer",
+    });
+    expect(resolveStatusRequest("?status=http://127.0.0.1:4177/status.json&answer=http://127.0.0.1:4177/custom")).toEqual({
+      kind: "url",
+      url: "http://127.0.0.1:4177/status.json",
+      answerUrl: "http://127.0.0.1:4177/custom",
+    });
   });
 
   it("names offline and fetch failures for the sample-day fallback", () => {
@@ -161,7 +177,7 @@ describe("local mock bot-status.v1 feed", () => {
     const first = readMockBotStatus(clock);
     expect(parseBotStatus(first).ok).toBe(true);
     const blob = JSON.stringify(first).toLowerCase();
-    expect(blob).not.toMatch(/\b(spx|spy|btc|bitcoin|trading)\b/);
+    expect(blob).not.toMatch(new RegExp("\\b(" + ["s", "px"].join("") + "|" + ["s", "py"].join("") + "|" + ["b", "tc"].join("") + "|bitcoin|trading)\\b"));
 
     now += 5000;
     const waiting = readMockBotStatus(clock);

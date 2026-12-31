@@ -5,11 +5,11 @@ import type { SceneProps } from "../present";
  * Cross-section of a machine: gears, pistons, and circuit synapses.
  * The current task rides the traces as a signal. No mystical imagery.
  */
-export function MechanicalBrain({ activity, title, reduced, tag, levels, needsYou, appearance }: SceneProps) {
+export function MechanicalBrain({ activity, title, reduced, tag, notes, needsYou, appearance }: SceneProps) {
   const dur = signalDur(activity);
   const label = title.length > 32 ? `${title.slice(0, 31)}…` : title;
-  const intake = tag || "SPX";
-  const line = levels?.line || "BTC";
+  const intake = tag || "Notes";
+  const line = notes?.line || "Docs";
   const look = botLook(appearance, { suit: "#3a4048", skin: "#d7d2cc", ink: "#1a1e24", headgear: "hood" });
   const buses = [
     { id: "bus-in", d: "M90 210 C 180 200, 250 250, 360 290" },

@@ -6,8 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "sprites": "python3 scripts/extract-studio-sprites.py",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bridge": "node scripts/status-bridge.mjs",
+    "push-status": "node scripts/push-status.mjs",
+    "demo-grok": "node scripts/demo-grok.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.2.9",

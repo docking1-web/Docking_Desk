@@ -23,7 +23,7 @@ export type {
   Headgear,
   HumanAsk,
   HumanReply,
-  LevelCard,
+  NoteCard,
   NeedsHumanEvent,
   ProjectRef,
   ReplyEvent,
